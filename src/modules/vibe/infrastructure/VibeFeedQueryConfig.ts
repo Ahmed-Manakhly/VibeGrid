@@ -2,7 +2,14 @@ import { FeedQueryConfig } from "@/shared/infrastructure/persistence/query/FeedQ
 
 export function getVibeFeedRelations(viewerUserId?: string) {
   const baseRelations: any = {
-    author: true,
+    author: {
+      select: {
+        id: true,
+        name: true,
+        username: true,
+        image: true,
+      },
+    },
     tags: { include: { tag: true } },
     category: true,
     vibe: true,
