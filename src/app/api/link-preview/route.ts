@@ -2,6 +2,52 @@ import { NextResponse } from 'next/server';
 
 export const dynamic = 'force-dynamic';
 
+function isDisallowedHost(hostname: string): boolean {
+  const lower = hostname.toLowerCase();
+
+  // Block localhost, loopbacks, and internal domain aliases
+  if (
+    lower === 'localhost' ||
+    lower.endsWith('.local') ||
+    lower.endsWith('.internal') ||
+    lower === '127.0.0.1' ||
+    lower === '::1' ||
+    lower === '0.0.0.0'
+  ) {
+    return true;
+  }
+
+  // Block internal Docker service names
+  if (
+    lower.startsWith('vibegrid_') ||
+    lower === 'postgres' ||
+    lower === 'mongo' ||
+    lower === 'redis' ||
+    lower === 'rabbitmq' ||
+    lower === 'minio'
+  ) {
+    return true;
+  }
+
+  // Regex check for private IPv4 ranges:
+  // 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16 (Link-Local & Cloud Metadata), 127.0.0.0/8
+  const ipv4Regex = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
+  const match = lower.match(ipv4Regex);
+  if (match) {
+    const octet1 = parseInt(match[1], 10);
+    const octet2 = parseInt(match[2], 10);
+
+    if (octet1 === 10) return true;
+    if (octet1 === 127) return true;
+    if (octet1 === 169 && octet2 === 254) return true; // AWS/GCP/DigitalOcean metadata
+    if (octet1 === 172 && octet2 >= 16 && octet2 <= 31) return true;
+    if (octet1 === 192 && octet2 === 168) return true;
+    if (octet1 === 0) return true;
+  }
+
+  return false;
+}
+
 export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
@@ -11,14 +57,34 @@ export async function GET(req: Request) {
       return NextResponse.json({ success: false, error: 'Invalid URL' }, { status: 400 });
     }
 
+    let parsed: URL;
+    try {
+      parsed = new URL(targetUrl);
+    } catch {
+      return NextResponse.json({ success: false, error: 'Malformed URL' }, { status: 400 });
+    }
+
+    // Protocol guard
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return NextResponse.json({ success: false, error: 'Unsupported protocol' }, { status: 400 });
+    }
+
+    // SSRF Private / Internal IP & Host Guard
+    if (isDisallowedHost(parsed.hostname)) {
+      return NextResponse.json(
+        { success: false, error: 'Restricted host cannot be previewed' },
+        { status: 403 }
+      );
+    }
+
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 3500);
 
     const response = await fetch(targetUrl, {
       signal: controller.signal,
       headers: {
-        'User-Agent': 'Mozilla/5.0 (compatible; VibeGridBot/1.0; +https://vibegrid.com)',
-        'Accept': 'text/html,application/xhtml+xml',
+        'User-Agent': 'Mozilla/5.0 (compatible; VibeGridBot/1.0; +https://www.vibegrid.manakhly.tech)',
+        Accept: 'text/html,application/xhtml+xml',
       },
     });
 
@@ -67,11 +133,10 @@ export async function GET(req: Request) {
         title: title ? title.slice(0, 150) : null,
         description: description ? description.slice(0, 250) : null,
         image: absoluteImage,
-        siteName: siteName || new URL(targetUrl).hostname.replace('www.', ''),
+        siteName: siteName || parsed.hostname.replace('www.', ''),
       },
     });
   } catch {
     return NextResponse.json({ success: false, error: 'Could not resolve preview' }, { status: 500 });
   }
 }
-
