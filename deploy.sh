@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# VibeGrid UI Production Deploy Script (matching modelLink FE template)
+# VibeGrid UI Production Deploy Script (matching Millensys pattern)
 set -e
 
 if ! docker network ls | grep -q "vibegrid_net"; then
@@ -32,6 +32,24 @@ if [ "$SUCCESS" = false ]; then
 fi
 echo "✅ VibeGrid BFF Production Deployment running! (container: vibegrid_bff)"
 
-echo "🔥 Warming SSR page caches & SEO routes..."
-bash ./scripts/warm-cache.sh "${NEXT_PUBLIC_APP_URL:-https://www.vibegrid.manakhly.tech}" || true
+# ─────────────────────────────────────────────────────────────────────
+# Warm the frontend cache after every deployment
+# Wait until Next.js BFF is actually ready before hitting it (Millensys Pattern)
+# ─────────────────────────────────────────────────────────────────────
+echo ""
+echo "⏳ Waiting for Next.js BFF to be ready..."
+HEALTH_URL="${NEXT_PUBLIC_APP_URL:-https://www.vibegrid.manakhly.tech}/api/health"
+MAX_WAIT=60
+WAITED=0
+until curl -s -o /dev/null -w "%{http_code}" "$HEALTH_URL" | grep -q "200"; do
+  if [ $WAITED -ge $MAX_WAIT ]; then
+    echo "⚠️  Next.js BFF did not respond in ${MAX_WAIT}s — skipping cache warm"
+    exit 0
+  fi
+  sleep 2
+  WAITED=$((WAITED + 2))
+done
+echo "✅ Next.js BFF is ready (after ${WAITED}s)"
 
+# Run the production cache warmer
+bash ./scripts/warm-cache.sh "${NEXT_PUBLIC_APP_URL:-https://www.vibegrid.manakhly.tech}"
