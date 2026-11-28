@@ -72,7 +72,7 @@ export default async function BookmarksPage() {
     return (
       <div className="text-center py-20 bg-card/40 rounded-2xl border border-border/50 p-8 max-w-md mx-auto mt-12">
         <BookmarkIcon className="size-12 mx-auto mb-4 text-muted-foreground" />
-        <h2 className="text-2xl font-bold mb-2">Saved Vibes</h2>
+        <h1 className="text-2xl font-bold mb-2">Saved Vibes</h1>
         <p className="text-muted-foreground text-sm mb-6">
           Log in to access your saved posts and bookmarks across all your devices.
         </p>

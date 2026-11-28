@@ -264,7 +264,7 @@ export function getOrganizationStructuredData() {
     data: {
       name: siteConfig.name,
       url: siteConfig.url,
-      logo: `${siteConfig.url}/icon-512.png`,
+      logo: `${siteConfig.url}/icon-512x512.png`,
       description: siteConfig.description,
       foundingDate: siteConfig.founded,
       sameAs: [
@@ -328,7 +328,7 @@ export function getPostStructuredData(post: {
         url: siteConfig.url,
         logo: {
           "@type": "ImageObject",
-          url: `${siteConfig.url}/icon-512.png`,
+          url: `${siteConfig.url}/icon-512x512.png`,
         },
       },
       image: postImage,
