@@ -28,7 +28,9 @@
       "all": "All",
       "popular": "Popular",
       "latest": "Latest",
-      "trending": "Trending"
+      "trending": "Trending",
+      "activeFilters": "Active Filters",
+      "clearAll": "Clear all"
     },
     "createPost": {
       "placeholder": "Drop an engineering vibe, share an architectural win, or ask a technical question... (type @ to mention a developer)",

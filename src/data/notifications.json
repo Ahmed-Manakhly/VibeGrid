@@ -9,6 +9,12 @@
       "markAllRead": "Mark all as read",
       "clear": "Clear all"
     },
+    "toasts": {
+      "markAllReadSuccess": "All notifications marked as read",
+      "markAllReadError": "Failed to mark notifications as read",
+      "deleteSuccess": "Notification deleted",
+      "deleteError": "Failed to delete notification"
+    },
     "empty": "No notifications yet",
     "title": "Notifications",
     "markAllRead": "Mark all as read",

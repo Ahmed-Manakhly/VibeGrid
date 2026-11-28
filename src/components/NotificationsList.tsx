@@ -74,12 +74,12 @@ export function NotificationsList({
         setUnreadCount(0);
         const res = await markAllNotificationsAsReadAction();
         if (res.success) {
-          toast.success(t("notifications.toasts.markAllReadSuccess"));
+          toast.success(t("notifications.toasts.markAllReadSuccess", "All notifications marked as read"));
         } else {
-          toast.error(res.error || t("notifications.toasts.markAllReadError"));
+          toast.error(res.error || t("notifications.toasts.markAllReadError", "Failed to mark notifications as read"));
         }
       } catch (err) {
-        toast.error(t("notifications.toasts.markAllReadError"));
+        toast.error(t("notifications.toasts.markAllReadError", "Failed to mark notifications as read"));
       }
     });
   };
@@ -91,12 +91,12 @@ export function NotificationsList({
       setNotifications((prev) => prev.filter((n) => n.id !== id));
       const res = await deleteNotificationAction(id);
       if (res.success) {
-        toast.success(t("notifications.toasts.deleteSuccess") || "Notification removed");
+        toast.success(t("notifications.toasts.deleteSuccess", "Notification removed"));
       } else {
-        toast.error(res.error || t("notifications.toasts.deleteError"));
+        toast.error(res.error || t("notifications.toasts.deleteError", "Failed to delete notification"));
       }
     } catch (err) {
-      toast.error(t("notifications.toasts.deleteError"));
+      toast.error(t("notifications.toasts.deleteError", "Failed to delete notification"));
     } finally {
       setDeletingId(null);
     }
