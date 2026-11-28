@@ -11,12 +11,36 @@ export async function GET(request: Request) {
     const session = await getCurrentSession();
     const userId = session.isAuthenticated && session.user ? session.user.id : undefined;
 
+    // IDOR Defense 1: Enforce viewer ownership on bookmarked posts
+    const requestedBookmarkUser = searchParams.get("bookmarkedByUserId");
+    let bookmarkedByUserId: string | undefined = undefined;
+
+    if (requestedBookmarkUser) {
+      if (!userId) {
+        return NextResponse.json({ error: "Authentication required to view bookmarks" }, { status: 401 });
+      }
+      if (requestedBookmarkUser !== userId) {
+        return NextResponse.json({ error: "Access denied: cannot view another user's bookmarks" }, { status: 403 });
+      }
+      bookmarkedByUserId = userId;
+    }
+
+    // IDOR Defense 2: Validate community existence and private membership
     const requestedCommunityId = searchParams.get("communityId") || undefined;
     let allowedCommunityIds: string[] | undefined = undefined;
 
-    if (!requestedCommunityId) {
+    const { communityRepository } = await import("@/shared/infrastructure/di-container");
+
+    if (requestedCommunityId) {
+      const community = await communityRepository.findById(requestedCommunityId, userId);
+      if (!community) {
+        return NextResponse.json({ error: "Community not found" }, { status: 404 });
+      }
+      if (community.isPrivate && !community.isMember) {
+        return NextResponse.json({ error: "Access denied: private community membership required" }, { status: 403 });
+      }
+    } else {
       if (userId) {
-        const { communityRepository } = await import("@/shared/infrastructure/di-container");
         const userGuilds = await communityRepository.getUserCommunities(userId);
         allowedCommunityIds = userGuilds.map((g) => g.id);
       } else {
@@ -30,7 +54,7 @@ export async function GET(request: Request) {
       category: searchParams.get("category") || undefined,
       vibe: searchParams.get("vibe") || undefined,
       search: searchParams.get("search") || undefined,
-      bookmarkedByUserId: searchParams.get("bookmarkedByUserId") || undefined,
+      bookmarkedByUserId,
       communityId: requestedCommunityId,
       allowedCommunityIds,
       userId,
