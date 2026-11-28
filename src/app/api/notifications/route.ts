@@ -37,7 +37,7 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: "notificationIds must be an array" }, { status: 400 });
     }
 
-    const result = await markAsReadUseCase.execute(notificationIds);
+    const result = await markAsReadUseCase.execute(notificationIds, session.user.id);
     return NextResponse.json(result);
   } catch (error: any) {
     return NextResponse.json({ error: error.message || "Failed to mark notifications as read" }, { status: 500 });

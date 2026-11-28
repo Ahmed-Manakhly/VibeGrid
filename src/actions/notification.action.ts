@@ -20,7 +20,8 @@ export async function getNotifications(options?: { limit?: number; cursor?: stri
 
 export async function markNotificationsAsRead(notificationIds: string[]) {
     try {
-        const result = await markAsReadUseCase.execute(notificationIds);
+        const userId = await getDbUserId();
+        const result = await markAsReadUseCase.execute(notificationIds, userId || undefined);
         return { success: result.success };
     } catch (error) {
         logger.error("Error marking notifications as read", error, { notificationIds });

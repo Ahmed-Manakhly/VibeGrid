@@ -75,13 +75,13 @@ describe("Notification Module Use Cases", () => {
       expect(mockRepo.markAsRead).not.toHaveBeenCalled();
     });
 
-    it("should call repository with notification IDs and return result", async () => {
+    it("should call repository with notification IDs and optional userId and return result", async () => {
       mockRepo.markAsRead.mockResolvedValue(true);
 
       const useCase = new MarkAsReadUseCase(mockRepo);
-      const result = await useCase.execute(["n1", "n2"]);
+      const result = await useCase.execute(["n1", "n2"], "user_123");
 
-      expect(mockRepo.markAsRead).toHaveBeenCalledWith(["n1", "n2"]);
+      expect(mockRepo.markAsRead).toHaveBeenCalledWith(["n1", "n2"], "user_123");
       expect(result).toEqual({ success: true });
     });
   });

@@ -80,10 +80,13 @@ export class PrismaNotificationRepository implements INotificationRepository {
     }
   }
 
-  async markAsRead(notificationIds: string[]): Promise<boolean> {
+  async markAsRead(notificationIds: string[], userId?: string): Promise<boolean> {
     try {
       await this.db.notifications.updateMany({
-        where: { id: { in: notificationIds } },
+        where: {
+          id: { in: notificationIds },
+          ...(userId ? { userId } : {}),
+        },
         data: { read: true },
       });
       return true;
