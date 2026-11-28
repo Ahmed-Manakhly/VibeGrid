@@ -13,7 +13,7 @@ export async function GET(
     }
     return NextResponse.json({ success: true, post });
   } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: "Failed to retrieve post" }, { status: 500 });
   }
 }
 
@@ -34,6 +34,6 @@ export async function DELETE(
 
     return NextResponse.json({ success: true, message: "Post deleted successfully" });
   } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: "Failed to delete post" }, { status: 500 });
   }
 }
