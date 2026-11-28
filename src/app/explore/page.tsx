@@ -15,6 +15,7 @@ import { Suspense } from "react";
 import Loading from "../loading";
 import { generatePageMetadata, getRouteKeywords } from "@/lib/seo";
 import { t } from "@/lib/copy";
+import PostCard from "@/modules/vibe/presentation/components/PostCard";
 
 export async function generateMetadata({ searchParams }: { searchParams?: Promise<{ q?: string }> | { q?: string } }) {
   const params = await searchParams;
@@ -58,7 +59,13 @@ async function ExploreFeed({ params, dbUserId }: { params: any, dbUserId: string
         dbUserId={dbUserId}
         mode="manual"
         enableIngressPill={true}
-      />
+      >
+        {postResult.data.map((post) => (
+          <div key={post.id} className="h-fit">
+            <PostCard post={post} dbUserId={dbUserId} />
+          </div>
+        ))}
+      </InfiniteScroll>
     </div>
   );
 }

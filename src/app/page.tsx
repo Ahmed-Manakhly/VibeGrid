@@ -17,6 +17,7 @@ import { Suspense } from "react";
 import Loading from "./loading";
 import { generatePageMetadata, getRouteKeywords } from "@/lib/seo";
 import { t } from "@/lib/copy";
+import PostCard from "@/modules/vibe/presentation/components/PostCard";
 
 export function generateMetadata() {
   return generatePageMetadata({
@@ -41,7 +42,13 @@ async function HomeFeed({ params, dbUserId }: { params: any, dbUserId: string | 
         apiUrl="/api/posts"
         dbUserId={dbUserId}
         enableIngressPill={true}
-      />
+      >
+        {result.data.map((post) => (
+          <div key={post.id} className="h-fit">
+            <PostCard post={post} dbUserId={dbUserId} />
+          </div>
+        ))}
+      </InfiniteScroll>
     </div>
   );
 }
@@ -90,4 +97,3 @@ export default async function Home({ searchParams }: PageProps) {
     </>
   );
 }
-
