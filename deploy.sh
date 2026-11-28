@@ -31,3 +31,7 @@ if [ "$SUCCESS" = false ]; then
   exit 1
 fi
 echo "✅ VibeGrid BFF Production Deployment running! (container: vibegrid_bff)"
+
+echo "🔥 Warming SSR page caches & SEO routes..."
+bash ./scripts/warm-cache.sh "${NEXT_PUBLIC_APP_URL:-https://www.vibegrid.manakhly.tech}" || true
+

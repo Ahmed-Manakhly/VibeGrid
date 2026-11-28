@@ -32,19 +32,25 @@ warm_url() {
   local duration_ms=$(( (end_ms - start_ms) / 1000000 ))
 
   if [[ "$http_code" =~ ^(200|301|302|304)$ ]]; then
-    printf "  ✅ [%-3s] %-40s (%4sms)\n" "${http_code}" "${label}" "${duration_ms}"
+    printf "  ✅ [%-3s] %-45s (%4sms)\n" "${http_code}" "${label}" "${duration_ms}"
   else
-    printf "  ⚠️  [%-3s] %-40s (%4sms)\n" "${http_code}" "${label}" "${duration_ms}"
+    printf "  ⚠️  [%-3s] %-45s (%4sms)\n" "${http_code}" "${label}" "${duration_ms}"
   fi
 }
 
 echo ""
-echo "--- 1. Warming Core Public Landing Routes ---"
+echo "--- 1. Warming Core Public Landing & Auth Routes ---"
 warm_url "${BASE_URL}/" "Home Feed (/)"
 warm_url "${BASE_URL}/explore" "Explore Tech Discussions (/explore)"
 warm_url "${BASE_URL}/communities" "Builder Communities (/communities)"
+warm_url "${BASE_URL}/login" "Login Gateway (/login)"
+warm_url "${BASE_URL}/register" "Registration Portal (/register)"
+warm_url "${BASE_URL}/forgot-password" "Password Reset Recovery (/forgot-password)"
+warm_url "${BASE_URL}/settings?tab=policy" "Platform Policy Center (/settings?tab=policy)"
 warm_url "${BASE_URL}/robots.txt" "Robots Policy (/robots.txt)"
 warm_url "${BASE_URL}/sitemap.xml" "Dynamic XML Sitemap (/sitemap.xml)"
+warm_url "${BASE_URL}/manifest.json" "PWA Web App Manifest (/manifest.json)"
+warm_url "${BASE_URL}/api/health" "BFF Health Endpoint (/api/health)"
 
 echo ""
 echo "--- 2. Testing Case Normalization Redirects ---"
@@ -52,16 +58,16 @@ warm_url "${BASE_URL}/ROBOTS.TXT" "Uppercase /ROBOTS.TXT"
 warm_url "${BASE_URL}/Sitemap.xml" "Mixed-case /Sitemap.xml"
 
 echo ""
-echo "--- 3. Pre-Warming Dynamic Sitemap Entries ---"
+echo "--- 3. Pre-Warming Dynamic Sitemap Entries (Top 25) ---"
 SITEMAP_CONTENT=$(curl -s "${BASE_URL}/sitemap.xml" || true)
 
 if echo "${SITEMAP_CONTENT}" | grep -q "<loc>"; then
-  DYNAMIC_URLS=$(echo "${SITEMAP_CONTENT}" | grep -oPm10 "(?<=<loc>)[^<]+" | head -n 10 || true)
+  DYNAMIC_URLS=$(echo "${SITEMAP_CONTENT}" | grep -oPm25 "(?<=<loc>)[^<]+" | head -n 25 || true)
   count=0
   for url in ${DYNAMIC_URLS}; do
     count=$((count + 1))
     path="${url#$BASE_URL}"
-    warm_url "${url}" "Sitemap Dynamic: ${path:0:35}" "${USER_AGENT_WHATSAPP}"
+    warm_url "${url}" "Sitemap Dynamic: ${path:0:40}" "${USER_AGENT_WHATSAPP}"
   done
   echo "  Pre-warmed ${count} dynamic entity pages from sitemap."
 else
@@ -72,4 +78,3 @@ echo ""
 echo "============================================================"
 echo "✅ Cache warming cycle completed successfully!"
 echo "============================================================"
-
