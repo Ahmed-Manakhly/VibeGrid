@@ -1,5 +1,6 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import dns from 'dns/promises';
+import { checkRateLimit } from '@/shared/infrastructure/http/rate-limiter';
 
 export const dynamic = 'force-dynamic';
 
@@ -61,8 +62,17 @@ function isDisallowedHost(hostname: string): boolean {
   return isDisallowedIp(lower);
 }
 
-export async function GET(req: Request) {
+export async function GET(req: NextRequest) {
   try {
+    const rateLimit = await checkRateLimit(req, {
+      keyPrefix: 'rate_limit:link_preview',
+      windowSeconds: 60,
+      maxRequests: 30,
+    });
+    if (!rateLimit.allowed && rateLimit.response) {
+      return rateLimit.response;
+    }
+
     const { searchParams } = new URL(req.url);
     const targetUrl = searchParams.get('url');
 

@@ -1,12 +1,22 @@
 import { generateFeedUseCase, createVibeUseCase, logger } from "@/shared/infrastructure/di-container";
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { ExplorePostsCriteria } from "@/modules/vibe/domain/ExplorePostsCriteria";
 import { getCurrentSession } from "@/lib/auth/server";
+import { checkRateLimit } from "@/shared/infrastructure/http/rate-limiter";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(request: Request) {
+export async function GET(request: NextRequest) {
   try {
+    const rateLimit = await checkRateLimit(request, {
+      keyPrefix: 'rate_limit:posts:get',
+      windowSeconds: 60,
+      maxRequests: 120,
+    });
+    if (!rateLimit.allowed && rateLimit.response) {
+      return rateLimit.response;
+    }
+
     const { searchParams } = new URL(request.url);
     const session = await getCurrentSession();
     const userId = session.isAuthenticated && session.user ? session.user.id : undefined;
@@ -70,8 +80,17 @@ export async function GET(request: Request) {
   }
 }
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   try {
+    const rateLimit = await checkRateLimit(request, {
+      keyPrefix: 'rate_limit:posts:create',
+      windowSeconds: 60,
+      maxRequests: 30,
+    });
+    if (!rateLimit.allowed && rateLimit.response) {
+      return rateLimit.response;
+    }
+
     const session = await getCurrentSession();
     if (!session.isAuthenticated || !session.user) {
       return NextResponse.json({ error: "Authentication required" }, { status: 401 });
