@@ -10,7 +10,9 @@ The frontend architecture prioritizes performance, discoverability, and clean bo
 
 1. **Radical Server-First Rendering**: The web is built on HTML. Feeds, public user profiles, and guild pages render on the server as static HTML streams, eliminating client-side layout shifts (CLS) and optimizing page load speeds for search crawlers.
 2. **Micro-Leaf Client Confinement**: The `"use client"` directive is restricted to atomic, interactive leaves (such as `<LikeButton />`, `<FollowButton />`, and `<CommentInput />`). Cards, lists, and layout shells remain pure server components.
-3. **BFF (Backend-for-Frontend) Mutation Model**: Mutations execute via Next.js Server Actions with direct Prisma ORM access to PostgreSQL, backed by reverse-proxied authentication and media pipelines.
+3. **Dual-Ingress BFF Architecture**:
+   - **Internal Gate (Server Actions):** React Server Components and UI client leaves execute mutations directly via `src/actions/*` for zero-overhead, typed, optimistic interactions.
+   - **External Gate (Public REST API):** HTTP endpoints in `src/app/api/*` expose pure REST routes for external tooling, Postman Desktop evaluation (v2.1.0), Millensys HTTP seeding bots (`run_all.js`), and automated post-deployment cache warming (`warm-cache.sh`). Both gates consume the unified Clean Architecture domain core (`src/modules/*`).
 
 ---
 

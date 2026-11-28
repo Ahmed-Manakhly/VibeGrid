@@ -4,28 +4,41 @@ A technical analysis of the Backend-for-Frontend (BFF) layer in VibeGrid, coveri
 
 ---
 
-## 1. Architectural Role of the Next.js BFF
+## 1. Architectural Role of the Next.js BFF: The Dual-Ingress Gateway Pattern
 
-In VibeGrid, the Next.js server runtime acts as an integrated **Backend-for-Frontend (BFF)**. It fulfills two primary architectural responsibilities:
-
-1. **Direct Relational Operations (PostgreSQL via Prisma ORM)**: High-frequency social queries (reading feeds, creating posts, managing follower relations, bookmarking) query PostgreSQL directly on the server without introducing unnecessary network hops through microservices.
-2. **Reverse Proxy & Gateway Client**: Cross-cutting platform concerns (verifying RS256 JWT cookies, requesting presigned MinIO S3 upload tickets, emitting real-time WebSocket signals) are mediated through clean client wrappers to `VibeGrid_Services`.
+In VibeGrid, the Next.js server runtime acts as an integrated **Backend-for-Frontend (BFF)** that operates a **Dual-Ingress Architecture** for all application capabilities:
 
 ```mermaid
-flowchart LR
-    Browser["Client Browser"] -->|Server Action Invocation| BFF["Next.js BFF Runtime (Server Actions)"]
-    
-    subgraph Direct Relational Storage
-        BFF -->|Prisma Client| Postgres[("PostgreSQL 16\nFeeds, Posts, Comments, Guilds")]
+flowchart TD
+    subgraph Ingress Gateways
+        UI["Web App Components & Interactive Leaves"] -->|Gate 1: Internal React Server Actions| SA["src/actions/*\n(Direct BFF Internal Ingress)"]
+        External["External Tools: Postman, Seed Bots, Cache Warmer"] -->|Gate 2: Public REST Endpoints| REST["src/app/api/*\n(Public HTTP REST Ingress)"]
     end
 
-    subgraph Microservices Cluster
-        BFF -->|Verify RS256 JWT| AuthService["Auth Service (:8001)"]
-        BFF -->|Presign S3 Ticket| MediaService["Media Service (:8002)"]
+    subgraph BFF Application & Domain Core
+        SA --> CleanCore["Domain Use Cases & Repositories\n(src/modules/* & DI Container)"]
+        REST --> CleanCore
     end
 
-    Browser <-->|WebSocket wss://| RealtimeService["Realtime Service (:8005)"]
+    subgraph Storage & Microservices
+        CleanCore --> Postgres[("PostgreSQL 16\n(Prisma ORM)")]
+        CleanCore --> Redis[("Redis 7 Cache\n(Timelines & Sessions)")]
+        CleanCore --> Services["VibeGrid_Services Cluster\n(:8001 Auth, :8002 Media, :8005 Realtime)"]
+    end
 ```
+
+### The Two Ingress Gates:
+1. **Gate 1: Internal Server Actions (`src/actions/*`) &mdash; Primary Frontend App Ingress:**
+   - **Audience:** First-party React Server Components, client hooks, forms, and optimistic leaves inside the Next.js web application.
+   - **Execution Model:** Direct server-side function execution within the Next.js BFF process.
+   - **Key Benefits:** Zero HTTP fetch serialization overhead, automatic request context and cookie propagation (`getCurrentSession()`), native integration with React 19's `useOptimistic` and `useTransition`, typed return envelopes (`ActionResult<T>`), and zero public CORS surface.
+
+2. **Gate 2: Public HTTP REST API (`src/app/api/*`) &mdash; External Ingress:**
+   - **Audience:** External evaluation tools, Postman Collection (v2.1.0), automated post-deploy cache warming (`warm-cache.sh`), Millensys HTTP seeding bots (`run_all.js`), and health check probes.
+   - **Execution Model:** Standard HTTP/JSON request handlers (`NextResponse.json(...)`).
+   - **Key Benefits:** Allows complete automated platform seeding, synthetic test runs, post-deployment cache hydration, and third-party API exploration without requiring headless browser execution.
+
+Both gates share the exact same underlying Clean Architecture Domain Use Cases and Repositories (`src/modules/*`), guaranteeing 100% business logic parity across web UI and external REST callers.
 
 ---
 
