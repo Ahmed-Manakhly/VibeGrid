@@ -10,7 +10,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, error: 'Authentication required' }, { status: 401 });
     }
 
-    const token = req.cookies.get('access_token')?.value;
+    const token = req.cookies.get('access_token')?.value || session.accessToken;
+    const reqId = req.headers.get('x-request-id') || 'N/A';
 
     const body = await req.json();
 
@@ -19,6 +20,7 @@ export async function POST(req: NextRequest) {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        'X-Request-ID': reqId,
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       body: JSON.stringify(body),
