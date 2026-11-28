@@ -1,6 +1,34 @@
 import { NextResponse } from 'next/server';
+import dns from 'dns/promises';
 
 export const dynamic = 'force-dynamic';
+
+const MAX_RESPONSE_BYTES = 512 * 1024; // 512 KB threshold to protect against memory exhaustion
+
+function isDisallowedIp(ip: string): boolean {
+  // IPv6 loopback and private checks
+  if (ip === '::1' || ip === '::' || ip.startsWith('fc00:') || ip.startsWith('fe80:')) {
+    return true;
+  }
+
+  // IPv4 check
+  const ipv4Regex = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
+  const match = ip.match(ipv4Regex);
+  if (match) {
+    const octet1 = parseInt(match[1], 10);
+    const octet2 = parseInt(match[2], 10);
+
+    if (octet1 === 10) return true; // 10.0.0.0/8
+    if (octet1 === 127) return true; // 127.0.0.0/8 loopback
+    if (octet1 === 169 && octet2 === 254) return true; // 169.254.0.0/16 Link-Local / Cloud Metadata
+    if (octet1 === 172 && octet2 >= 16 && octet2 <= 31) return true; // 172.16.0.0/12
+    if (octet1 === 192 && octet2 === 168) return true; // 192.168.0.0/16
+    if (octet1 === 0) return true; // 0.0.0.0/8
+    if (octet1 >= 224) return true; // Multicast & Reserved
+  }
+
+  return false;
+}
 
 function isDisallowedHost(hostname: string): boolean {
   const lower = hostname.toLowerCase();
@@ -17,35 +45,20 @@ function isDisallowedHost(hostname: string): boolean {
     return true;
   }
 
-  // Block internal Docker service names
+  // Block internal Docker / Kubernetes service names
   if (
     lower.startsWith('vibegrid_') ||
     lower === 'postgres' ||
     lower === 'mongo' ||
     lower === 'redis' ||
     lower === 'rabbitmq' ||
-    lower === 'minio'
+    lower === 'minio' ||
+    lower === 'elasticsearch'
   ) {
     return true;
   }
 
-  // Regex check for private IPv4 ranges:
-  // 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16 (Link-Local & Cloud Metadata), 127.0.0.0/8
-  const ipv4Regex = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
-  const match = lower.match(ipv4Regex);
-  if (match) {
-    const octet1 = parseInt(match[1], 10);
-    const octet2 = parseInt(match[2], 10);
-
-    if (octet1 === 10) return true;
-    if (octet1 === 127) return true;
-    if (octet1 === 169 && octet2 === 254) return true; // AWS/GCP/DigitalOcean metadata
-    if (octet1 === 172 && octet2 >= 16 && octet2 <= 31) return true;
-    if (octet1 === 192 && octet2 === 168) return true;
-    if (octet1 === 0) return true;
-  }
-
-  return false;
+  return isDisallowedIp(lower);
 }
 
 export async function GET(req: Request) {
@@ -64,12 +77,12 @@ export async function GET(req: Request) {
       return NextResponse.json({ success: false, error: 'Malformed URL' }, { status: 400 });
     }
 
-    // Protocol guard
+    // Protocol guard: only HTTP and HTTPS permitted
     if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
       return NextResponse.json({ success: false, error: 'Unsupported protocol' }, { status: 400 });
     }
 
-    // SSRF Private / Internal IP & Host Guard
+    // Static hostname guard
     if (isDisallowedHost(parsed.hostname)) {
       return NextResponse.json(
         { success: false, error: 'Restricted host cannot be previewed' },
@@ -77,11 +90,27 @@ export async function GET(req: Request) {
       );
     }
 
+    // Dynamic DNS resolution guard (mitigates DNS rebinding / internal CNAME resolution)
+    try {
+      const addresses = await dns.lookup(parsed.hostname, { all: true });
+      for (const addr of addresses) {
+        if (isDisallowedIp(addr.address)) {
+          return NextResponse.json(
+            { success: false, error: 'Restricted IP resolution cannot be previewed' },
+            { status: 403 }
+          );
+        }
+      }
+    } catch {
+      return NextResponse.json({ success: false, error: 'Host lookup failed' }, { status: 404 });
+    }
+
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 3500);
 
     const response = await fetch(targetUrl, {
       signal: controller.signal,
+      redirect: 'error', // Mitigates open-redirect SSRF bypasses to internal networks
       headers: {
         'User-Agent': 'Mozilla/5.0 (compatible; VibeGridBot/1.0; +https://www.vibegrid.manakhly.tech)',
         Accept: 'text/html,application/xhtml+xml',
@@ -94,7 +123,29 @@ export async function GET(req: Request) {
       return NextResponse.json({ success: false, error: 'Failed to fetch URL' }, { status: 422 });
     }
 
-    const html = await response.text();
+    // Stream-capped read to prevent OOM/DoS from gigabyte payload responses
+    const body = response.body;
+    let html = '';
+    if (body) {
+      const reader = body.getReader();
+      const decoder = new TextDecoder('utf-8');
+      let totalBytes = 0;
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (value) {
+          totalBytes += value.length;
+          html += decoder.decode(value, { stream: true });
+          if (totalBytes >= MAX_RESPONSE_BYTES) {
+            reader.cancel();
+            break;
+          }
+        }
+      }
+    } else {
+      html = await response.text();
+    }
 
     // Extract OpenGraph / Meta tags with basic regex to avoid heavy parser dependencies
     const getMetaTag = (property: string) => {
