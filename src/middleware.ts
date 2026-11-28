@@ -106,9 +106,14 @@ export default async function middleware(req: NextRequest) {
     const referer = req.headers.get('referer');
     const host = req.headers.get('host');
 
+    const isLocalDevHost = (h: string) => {
+      const hostname = h.split(':')[0].toLowerCase();
+      return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1';
+    };
+
     if (origin && host) {
       const originHost = new URL(origin).host;
-      if (originHost !== host && !originHost.includes('localhost') && !originHost.includes('127.0.0.1')) {
+      if (originHost !== host && !(isLocalDevHost(originHost) && isLocalDevHost(host))) {
         return NextResponse.json(
           { error: 'CSRF Forbidden: Origin header mismatch' },
           { status: 403 }
@@ -116,7 +121,7 @@ export default async function middleware(req: NextRequest) {
       }
     } else if (referer && host) {
       const refererHost = new URL(referer).host;
-      if (refererHost !== host && !refererHost.includes('localhost') && !refererHost.includes('127.0.0.1')) {
+      if (refererHost !== host && !(isLocalDevHost(refererHost) && isLocalDevHost(host))) {
         return NextResponse.json(
           { error: 'CSRF Forbidden: Referer header mismatch' },
           { status: 403 }
