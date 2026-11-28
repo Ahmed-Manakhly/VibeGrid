@@ -95,6 +95,8 @@ model Post {
   @@index([quotedPostId])
   @@index([postType, solvedAt])
   @@index([communityId, createdAt(sort: Desc)])
+  @@index([categoryId])
+  @@index([vibeId])
 }
 
 enum PostType {
@@ -196,6 +198,7 @@ model Notifications {
 
   @@index([userId, postId])
   @@index([userId, communityId])
+  @@index([userId, read, createdAt(sort: Desc)])
 }
 
 enum NotificationType {
