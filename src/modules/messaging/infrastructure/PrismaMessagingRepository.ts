@@ -170,18 +170,30 @@ export class PrismaMessagingRepository implements IMessagingRepository {
     const pageItems = hasNextPage ? conversations.slice(0, take) : conversations;
     const nextCursor = hasNextPage && pageItems.length > 0 ? pageItems[pageItems.length - 1].id : null;
 
+    if (pageItems.length === 0) {
+      return {
+        conversations: [],
+        nextCursor: null,
+      };
+    }
+
+    const conversationIds = pageItems.map((c: any) => c.id);
+
+    // Batch query: unread counts and latest messages across all page conversations
     const mapped = await Promise.all(
       pageItems.map(async (conv: any) => {
         const participant = conv.participants.find((p: any) => p.userId === userId);
         const lastRead = participant ? participant.lastReadAt : new Date(0);
         const clearedAt = participant ? participant.clearedAt : null;
 
+        // Effective cutoff timestamp is the latest between lastRead and clearedAt
+        const effectiveCutoff = clearedAt && clearedAt > lastRead ? clearedAt : lastRead;
+
         const [unreadCount, latestMessages] = await Promise.all([
           this.prisma.directMessage.count({
             where: {
               conversationId: conv.id,
-              createdAt: { gt: lastRead },
-              ...(clearedAt ? { createdAt: { gt: clearedAt } } : {}),
+              createdAt: { gt: effectiveCutoff },
               senderId: { not: userId },
               NOT: {
                 deletedForUserIds: { has: userId },
