@@ -44,6 +44,14 @@ export class PrismaProfileRepository implements IProfileRepository {
     });
   }
 
+  async isPolicyAccepted(userId: string): Promise<boolean> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { isPolicyAccepted: true },
+    });
+    return Boolean(user?.isPolicyAccepted);
+  }
+
   async getFullExportData(userId: string): Promise<any | null> {
     return await this.prisma.user.findUnique({
       where: { id: userId },

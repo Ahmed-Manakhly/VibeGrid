@@ -1,6 +1,7 @@
 export interface IProfileRepository {
   getProfileByUsername(username: string): Promise<any | null>;
   getUserById?(id: string): Promise<{ id: string; username: string } | null>;
+  isPolicyAccepted?(userId: string): Promise<boolean>;
   getFullExportData?(userId: string): Promise<any | null>;
   updateProfile(
     userId: string,

@@ -211,4 +211,157 @@ export class PrismaSocialRepository implements ISocialRepository {
     });
     return records.map((r) => r.followingId);
   }
+
+  async getFollowersWithProfiles(userId: string, currentUserId?: string): Promise<any[]> {
+    const followers = await this.db.follows.findMany({
+      where: { followingId: userId },
+      include: {
+        follower: {
+          select: {
+            id: true,
+            name: true,
+            username: true,
+            image: true,
+            bio: true,
+            role: true,
+            followers: currentUserId
+              ? {
+                  where: { followerId: currentUserId },
+                  select: { followerId: true },
+                }
+              : false,
+          },
+        },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 100,
+    });
+
+    return followers.map((f: any) => ({
+      id: f.follower.id,
+      name: f.follower.name,
+      username: f.follower.username,
+      image: f.follower.image,
+      bio: f.follower.bio,
+      role: f.follower.role,
+      isFollowing: currentUserId ? (f.follower as any).followers?.length > 0 : false,
+    }));
+  }
+
+  async getFollowingWithProfiles(userId: string, currentUserId?: string): Promise<any[]> {
+    const following = await this.db.follows.findMany({
+      where: { followerId: userId },
+      include: {
+        following: {
+          select: {
+            id: true,
+            name: true,
+            username: true,
+            image: true,
+            bio: true,
+            role: true,
+            followers: currentUserId
+              ? {
+                  where: { followerId: currentUserId },
+                  select: { followerId: true },
+                }
+              : false,
+          },
+        },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 100,
+    });
+
+    return following.map((f: any) => ({
+      id: f.following.id,
+      name: f.following.name,
+      username: f.following.username,
+      image: f.following.image,
+      bio: f.following.bio,
+      role: f.following.role,
+      isFollowing: currentUserId ? (f.following as any).followers?.length > 0 : false,
+    }));
+  }
+
+  async getMentionCandidates(params: { currentUserId?: string | null; query?: string; postId?: string }): Promise<any[]> {
+    const { currentUserId, postId } = params;
+    const query = (params.query || "").trim().toLowerCase();
+    const candidatesMap = new Map<string, any>();
+
+    if (postId) {
+      const post = await this.db.post.findUnique({
+        where: { id: postId },
+        select: {
+          author: { select: { id: true, name: true, username: true, image: true } },
+          comments: {
+            take: 20,
+            orderBy: { createdAt: "desc" },
+            select: {
+              author: { select: { id: true, name: true, username: true, image: true } },
+            },
+          },
+        },
+      });
+
+      if (post?.author && post.author.id !== currentUserId) {
+        candidatesMap.set(post.author.id, { ...post.author, badge: "Author" });
+      }
+
+      if (post?.comments) {
+        for (const c of post.comments) {
+          if (c.author && c.author.id !== currentUserId && !candidatesMap.has(c.author.id)) {
+            candidatesMap.set(c.author.id, { ...c.author, badge: "Commenter" });
+          }
+        }
+      }
+    }
+
+    if (currentUserId) {
+      const follows = await this.db.follows.findMany({
+        where: { followerId: currentUserId },
+        take: 30,
+        select: {
+          following: { select: { id: true, name: true, username: true, image: true } },
+        },
+      });
+
+      for (const f of follows) {
+        if (f.following && !candidatesMap.has(f.following.id)) {
+          candidatesMap.set(f.following.id, { ...f.following, badge: "Following" });
+        }
+      }
+    }
+
+    if (query) {
+      const matched = await this.db.user.findMany({
+        where: {
+          id: currentUserId ? { not: currentUserId } : undefined,
+          OR: [
+            { username: { contains: query, mode: "insensitive" } },
+            { name: { contains: query, mode: "insensitive" } },
+          ],
+        },
+        take: 10,
+        select: { id: true, name: true, username: true, image: true },
+      });
+
+      for (const u of matched) {
+        if (!candidatesMap.has(u.id)) {
+          candidatesMap.set(u.id, { ...u, badge: "Developer" });
+        }
+      }
+    }
+
+    let list = Array.from(candidatesMap.values());
+    if (query) {
+      list = list.filter(
+        (c) =>
+          c.username.toLowerCase().includes(query) ||
+          (c.name && c.name.toLowerCase().includes(query))
+      );
+    }
+
+    return list.slice(0, 8);
+  }
 }

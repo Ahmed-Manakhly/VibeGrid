@@ -6,4 +6,7 @@ export interface ISocialRepository {
   removeFollow(followerId: string, followingId: string): Promise<void>;
   getFollowerIds(followingId: string): Promise<string[]>;
   getFollowingIds(followerId: string): Promise<string[]>;
+  getFollowersWithProfiles?(userId: string, currentUserId?: string): Promise<any[]>;
+  getFollowingWithProfiles?(userId: string, currentUserId?: string): Promise<any[]>;
+  getMentionCandidates?(params: { currentUserId?: string | null; query?: string; postId?: string }): Promise<any[]>;
 }
