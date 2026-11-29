@@ -41,7 +41,10 @@ export const siteConfig = {
   publisher: "VibeGrid Tech",
   category: "Technology",
   founded: "2024",
-  headquarters: "San Francisco, CA"
+  headquarters: "San Francisco, CA",
+  googleSiteVerification:
+    process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ||
+    "Pky-uCu5bnoW9fDw4G8EU8RLooi-CaaWpWU9pIkCHVA",
 };
 
 // ============================================================================
@@ -221,6 +224,9 @@ export function generatePageMetadata({
     },
     alternates: {
       canonical: fullUrl,
+    },
+    verification: {
+      google: siteConfig.googleSiteVerification,
     },
     category: siteConfig.category,
     manifest: "/manifest.json",
