@@ -127,28 +127,22 @@ export function SettingsSidebar({ user }: SettingsSidebarProps) {
             variant="outline"
             size="sm"
             className="w-full justify-start text-xs border-border/60 bg-secondary/30 text-foreground hover:bg-secondary hover:text-foreground active:bg-secondary/80 transition-colors shadow-sm"
-            onClick={() => {
-              const exportPayload = {
-                id: user.id,
-                email: user.email || 'N/A',
-                username: user.username,
-                name: user.name || null,
-                role: user.role || 'USER',
-                bio: user.bio || null,
-                location: user.location || null,
-                website: user.website || null,
-                techStack: user.techStack || null,
-                isPolicyAccepted: Boolean(user.isPolicyAccepted),
-                memberSince: new Date(user.createdAt).toISOString(),
-                exportedAt: new Date().toISOString(),
-              };
-              const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(exportPayload, null, 2));
-              const downloadAnchor = document.createElement('a');
-              downloadAnchor.setAttribute("href", dataStr);
-              downloadAnchor.setAttribute("download", `vibegrid_account_${user.username}.json`);
-              document.body.appendChild(downloadAnchor);
-              downloadAnchor.click();
-              downloadAnchor.remove();
+            onClick={async () => {
+              try {
+                const res = await fetch('/api/user/export');
+                if (!res.ok) throw new Error('Export request failed');
+                const blob = await res.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `vibegrid_account_${user.username}_full_archive.json`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                window.URL.revokeObjectURL(url);
+              } catch {
+                window.open('/api/user/export', '_blank');
+              }
             }}
           >
             <Download className="size-3.5 mr-2 text-primary" />
