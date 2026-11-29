@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { ExplorePostsCriteria } from "@/modules/vibe/domain/ExplorePostsCriteria";
 import { getCurrentSession } from "@/lib/auth/server";
 import { checkRateLimit } from "@/shared/infrastructure/http/rate-limiter";
+import { CreatePostSchema } from "@/shared/infrastructure/http/dto/posts.dto";
 
 export const dynamic = "force-dynamic";
 
@@ -96,7 +97,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Authentication required" }, { status: 401 });
     }
 
-    const body = await request.json();
+    const body = await request.json().catch(() => ({}));
+    const parseResult = CreatePostSchema.safeParse(body);
+    if (!parseResult.success) {
+      const errorMsg = parseResult.error.errors.map((e) => e.message).join(", ");
+      return NextResponse.json({ error: errorMsg }, { status: 400 });
+    }
+
     const {
       content,
       mediaUrl,
@@ -112,13 +119,9 @@ export async function POST(request: NextRequest) {
       poll,
       quotedPostId,
       communityId,
-    } = body;
+    } = parseResult.data;
 
     const targetMediaUrl = mediaUrl || imageUrl || image;
-
-    if (!content?.trim() && !targetMediaUrl && !poll) {
-      return NextResponse.json({ error: "Post content, media, or poll required" }, { status: 400 });
-    }
 
     const parsedMediaType = mediaType ? (String(mediaType).toUpperCase() as any) : undefined;
 

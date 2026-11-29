@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getCurrentSession } from "@/lib/auth/server";
 import { pollRepository, cacheService, notificationRepository, logger } from "@/shared/infrastructure/di-container";
 import { prisma } from "@/shared/infrastructure/prisma";
+import { PollVoteSchema } from "@/shared/infrastructure/http/dto/posts.dto";
 
 export async function POST(
   request: Request,
@@ -18,8 +19,13 @@ export async function POST(
       return NextResponse.json({ success: false, error: "Post or Poll ID is required" }, { status: 400 });
     }
 
-    const body = await request.json();
-    const { optionId, optionIndex } = body;
+    const body = await request.json().catch(() => ({}));
+    const parseResult = PollVoteSchema.safeParse(body);
+    if (!parseResult.success) {
+      const errorMsg = parseResult.error.errors.map((e) => e.message).join(", ");
+      return NextResponse.json({ success: false, error: errorMsg }, { status: 400 });
+    }
+    const { optionId, optionIndex } = parseResult.data;
 
     // Find poll by postId or poll id
     const pollRecord = await prisma.poll.findFirst({
