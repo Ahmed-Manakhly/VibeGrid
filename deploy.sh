@@ -32,6 +32,12 @@ if [ "$SUCCESS" = false ]; then
 fi
 echo "✅ VibeGrid BFF Production Deployment running! (container: vibegrid_bff)"
 
+# Reload reverse proxy so Nginx refreshes the new container IP of vibegrid_bff
+if docker ps --format '{{.Names}}' | grep -q "^vibegrid_reverse_proxy$"; then
+  echo "🔄 Reloading vibegrid_reverse_proxy to refresh upstream IP..."
+  docker exec vibegrid_reverse_proxy nginx -s reload || true
+fi
+
 # ─────────────────────────────────────────────────────────────────────
 # Warm the frontend cache after every deployment
 # Wait until Next.js BFF is actually ready before hitting it (Millensys Pattern)
