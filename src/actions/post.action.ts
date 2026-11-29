@@ -39,8 +39,8 @@ async function revalidateAllFeedPaths(postIdOrCommunityId?: { postId?: string; c
                 revalidatePath(`/communities/${slug}`);
             }
         }
-    } catch (e) {
-        // Continue silently if revalidation fails
+    } catch (e: any) {
+        logger.warn("revalidateAllFeedPaths warning", { error: e?.message });
     }
 }
 
@@ -258,8 +258,8 @@ export async function getPosts(params: ExplorePostsCriteria = {}) {
                 if (blockedIds && blockedIds.length > 0) {
                     excludeAuthorIds = blockedIds;
                 }
-            } catch (err) {
-                // Fallback silently if safety check fails
+            } catch (err: any) {
+                logger.warn("Failed to fetch blocked users for feed filtering", { error: err?.message, userId });
             }
         }
 
@@ -271,7 +271,8 @@ export async function getPosts(params: ExplorePostsCriteria = {}) {
                     const { communityRepository } = await import("@/shared/infrastructure/di-container");
                     const userGuilds = await communityRepository.getUserCommunities(userId);
                     allowedCommunityIds = userGuilds.map((g) => g.id);
-                } catch {
+                } catch (cErr: any) {
+                    logger.warn("Failed to fetch user joined communities for feed scope", { error: cErr?.message, userId });
                     allowedCommunityIds = [];
                 }
             } else {

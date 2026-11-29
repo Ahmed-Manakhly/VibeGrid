@@ -871,6 +871,44 @@
               }
             }
           ]
+        },
+        {
+          "name": "Export GDPR Account Data (GET /api/user/export)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/user/export",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "user",
+                "export"
+              ]
+            },
+            "description": "Exports complete GDPR Article 20 user data dump (profile, vibes, comments, likes, following) as JSON."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', () => {",
+                  "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});"
+                ]
+              }
+            }
+          ]
         }
       ]
     },

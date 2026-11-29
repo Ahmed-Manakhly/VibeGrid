@@ -222,7 +222,9 @@ const collection = {
 
         makeReq('Update Topic Interests (PUT /api/social/interests)', 'PUT', 'social/interests', {
           categoryIds: ['{{category_id}}']
-        }, STANDARD_TEST_SCRIPT, 'Saves technical topic interests for feed personalization.')
+        }, STANDARD_TEST_SCRIPT, 'Saves technical topic interests for feed personalization.'),
+
+        makeReq('Export GDPR Account Data (GET /api/user/export)', 'GET', 'user/export', null, STANDARD_TEST_SCRIPT, 'Exports complete GDPR Article 20 user data dump (profile, vibes, comments, likes, following) as JSON.')
       ]
     },
 

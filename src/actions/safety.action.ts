@@ -92,7 +92,8 @@ export async function checkIsBlockedAction(targetUserId: string) {
 
     const isBlocked = await trustSafetyRepository.isBlocked(currentUserId, targetUserId);
     return { isBlocked };
-  } catch (err) {
+  } catch (err: any) {
+    logger.warn("checkIsBlockedAction error", { error: err?.message, targetUserId });
     return { isBlocked: false };
   }
 }
