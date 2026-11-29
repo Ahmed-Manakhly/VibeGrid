@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { ShieldCheck, Laptop, Lock, Download, ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
+import { exportAccountDataAction } from '@/actions/settings.action';
 
 interface SettingsSidebarProps {
   user: {
@@ -129,13 +130,13 @@ export function SettingsSidebar({ user }: SettingsSidebarProps) {
             className="w-full justify-start text-xs border-border/60 bg-secondary/30 text-foreground hover:bg-secondary hover:text-foreground active:bg-secondary/80 transition-colors shadow-sm"
             onClick={async () => {
               try {
-                const res = await fetch('/api/user/export');
-                if (!res.ok) throw new Error('Export request failed');
-                const blob = await res.blob();
+                const res = await exportAccountDataAction();
+                if (!res.success || !res.data) throw new Error(res.error || 'Export request failed');
+                const blob = new Blob([JSON.stringify(res.data, null, 2)], { type: 'application/json;charset=utf-8' });
                 const url = window.URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url;
-                a.download = `vibegrid_account_${user.username}_full_archive.json`;
+                a.download = res.filename || `vibegrid_account_${user.username}_full_archive.json`;
                 document.body.appendChild(a);
                 a.click();
                 a.remove();

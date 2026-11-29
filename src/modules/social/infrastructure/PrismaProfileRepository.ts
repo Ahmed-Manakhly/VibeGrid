@@ -44,6 +44,114 @@ export class PrismaProfileRepository implements IProfileRepository {
     });
   }
 
+  async getFullExportData(userId: string): Promise<any | null> {
+    return await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        email: true,
+        username: true,
+        name: true,
+        bio: true,
+        image: true,
+        location: true,
+        website: true,
+        techStack: true,
+        developerLinks: true,
+        role: true,
+        isPolicyAccepted: true,
+        policyAcceptedAt: true,
+        createdAt: true,
+        updatedAt: true,
+        posts: {
+          select: {
+            id: true,
+            content: true,
+            mediaUrl: true,
+            mediaType: true,
+            postType: true,
+            categoryId: true,
+            createdAt: true,
+          },
+          orderBy: { createdAt: "desc" },
+        },
+        comments: {
+          select: {
+            id: true,
+            content: true,
+            postId: true,
+            createdAt: true,
+          },
+          orderBy: { createdAt: "desc" },
+        },
+        likes: {
+          select: {
+            id: true,
+            postId: true,
+            createdAt: true,
+          },
+          orderBy: { createdAt: "desc" },
+        },
+        bookmarks: {
+          select: {
+            id: true,
+            postId: true,
+            createdAt: true,
+          },
+          orderBy: { createdAt: "desc" },
+        },
+        following: {
+          select: {
+            following: {
+              select: {
+                id: true,
+                username: true,
+                name: true,
+              },
+            },
+            createdAt: true,
+          },
+        },
+        followers: {
+          select: {
+            follower: {
+              select: {
+                id: true,
+                username: true,
+                name: true,
+              },
+            },
+            createdAt: true,
+          },
+        },
+        interests: {
+          select: {
+            category: {
+              select: {
+                id: true,
+                name: true,
+                slug: true,
+              },
+            },
+          },
+        },
+        communityMemberships: {
+          select: {
+            role: true,
+            community: {
+              select: {
+                id: true,
+                name: true,
+                slug: true,
+              },
+            },
+            joinedAt: true,
+          },
+        },
+      },
+    });
+  }
+
   async updateProfile(
     userId: string,
     data: {

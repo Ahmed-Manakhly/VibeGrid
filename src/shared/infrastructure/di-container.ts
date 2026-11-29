@@ -43,6 +43,7 @@ import { PrismaProfileRepository } from "@/modules/social/infrastructure/PrismaP
 import { PrismaUserInterestRepository } from "@/modules/social/infrastructure/PrismaUserInterestRepository";
 import { GetProfileUseCase } from "@/modules/social/application/GetProfile.usecase";
 import { UpdateProfileUseCase } from "@/modules/social/application/UpdateProfile.usecase";
+import { ExportUserDataUseCase } from "@/modules/social/application/ExportUserData.usecase";
 import { IsFollowingUseCase } from "@/modules/social/application/IsFollowing.usecase";
 import { GetUserInterestsUseCase } from "@/modules/social/application/GetUserInterests.usecase";
 import { SetUserInterestsUseCase } from "@/modules/social/application/SetUserInterests.usecase";
@@ -159,6 +160,7 @@ export const getSuggestedUsersUseCase = new GetSuggestedUsersUseCase(socialRepos
 export const searchUsersUseCase = new SearchUsersUseCase(socialRepository);
 export const getProfileUseCase = new GetProfileUseCase(profileRepository, cacheService);
 export const updateProfileUseCase = new UpdateProfileUseCase(profileRepository, cacheService);
+export const exportUserDataUseCase = new ExportUserDataUseCase(profileRepository);
 export const isFollowingUseCase = new IsFollowingUseCase(socialRepository);
 
 // Taxonomy

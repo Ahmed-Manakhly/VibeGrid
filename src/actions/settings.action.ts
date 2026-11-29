@@ -3,6 +3,7 @@
 import { getCurrentSession } from '@/lib/auth/server';
 import { revalidatePath } from 'next/cache';
 import { EnvConfigRepository } from '@/modules/config/infrastructure/EnvConfigRepository';
+import { exportUserDataUseCase, logger } from '@/shared/infrastructure/di-container';
 
 export async function changePasswordAction(formData: FormData) {
   const currentPassword = formData.get('currentPassword') as string;
@@ -53,5 +54,24 @@ export async function changePasswordAction(formData: FormData) {
     return { success: true, message: 'Password changed successfully' };
   } catch (err: any) {
     return { success: false, error: err.message || 'Network error proxying password change' };
+  }
+}
+
+export async function exportAccountDataAction() {
+  try {
+    const session = await getCurrentSession();
+    if (!session.isAuthenticated || !session.user) {
+      return { success: false, error: 'Authentication required' };
+    }
+
+    const result = await exportUserDataUseCase.execute(session.user.id);
+    return {
+      success: true,
+      data: result.bundle,
+      filename: result.filename,
+    };
+  } catch (err: any) {
+    logger.error('Failed to export user account data via Server Action', err);
+    return { success: false, error: err.message || 'Failed to generate account data export' };
   }
 }
