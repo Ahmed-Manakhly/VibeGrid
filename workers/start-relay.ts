@@ -3,9 +3,14 @@ import { PrismaOutboxRepository } from "@/modules/outbox/infrastructure/PrismaOu
 import { OutboxRelayWorker } from "./OutboxRelayWorker";
 
 async function main() {
+  const rabbitUrl = process.env.RABBITMQ_URL;
+  if (!rabbitUrl) {
+    throw new Error("Missing required environment variable: RABBITMQ_URL");
+  }
+
   const outboxRepo = new PrismaOutboxRepository(prisma);
   const worker = new OutboxRelayWorker(outboxRepo, {
-    rabbitUrl: process.env.RABBITMQ_URL || "amqp://vibegrid:VgRabbit_MQ2026%23b5%24WvL%212jRx@localhost:5672",
+    rabbitUrl,
     exchangeName: "domain.events",
     pollIntervalMs: Number(process.env.OUTBOX_POLL_INTERVAL_MS) || 1000,
     batchSize: Number(process.env.OUTBOX_BATCH_SIZE) || 20,

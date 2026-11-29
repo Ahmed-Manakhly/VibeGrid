@@ -24,8 +24,8 @@ export class LogArchiveWorker {
   constructor(config?: LogArchiveConfig) {
     const endpoint = config?.minioEndpoint || process.env.MINIO_ENDPOINT || "http://localhost:9000";
     const region = config?.minioRegion || process.env.MINIO_REGION || "us-east-1";
-    const accessKeyId = config?.accessKeyId || process.env.MINIO_ACCESS_KEY || "minioadmin";
-    const secretAccessKey = config?.secretAccessKey || process.env.MINIO_SECRET_KEY || "minioadmin";
+    const accessKeyId = config?.accessKeyId || process.env.MINIO_ACCESS_KEY || process.env.MINIO_ROOT_USER || "";
+    const secretAccessKey = config?.secretAccessKey || process.env.MINIO_SECRET_KEY || process.env.MINIO_ROOT_PASSWORD || "";
 
     this.bucketName = config?.bucketName || process.env.MINIO_LOG_BUCKET || "vibegrid-logs";
     this.logDir = config?.logDir || process.env.LOG_DIR || path.join(process.cwd(), "logs");
