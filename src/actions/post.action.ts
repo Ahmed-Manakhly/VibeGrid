@@ -1,11 +1,11 @@
-"use server" ;
+"use server";
 
 import { getDbUserId, isCurrentUserPolicyAccepted } from "./user.action";
 import { revalidatePath } from "next/cache";
 
-import { 
-    createVibeUseCase, 
-    generateFeedUseCase, 
+import {
+    createVibeUseCase,
+    generateFeedUseCase,
     deleteVibeUseCase,
     toggleLikeUseCase,
     toggleReGridUseCase,
@@ -13,6 +13,10 @@ import {
     addCommentUseCase,
     deleteCommentUseCase,
     getPostByIdUseCase,
+    vibeRepository,
+    engagementRepository,
+    pollRepository,
+    profileRepository,
     trustSafetyRepository,
     logger
 } from "@/shared/infrastructure/di-container";
@@ -24,25 +28,14 @@ async function revalidateAllFeedPaths(postIdOrCommunityId?: { postId?: string; c
         revalidatePath('/explore');
         revalidatePath('/communities');
         revalidatePath('/bookmarks');
-        
-        let targetCommunityId = postIdOrCommunityId?.communityId;
-        if (!targetCommunityId && postIdOrCommunityId?.postId) {
-            const { prisma } = await import("@/shared/infrastructure/prisma");
-            const post = await prisma.post.findUnique({
-                where: { id: postIdOrCommunityId.postId },
-                select: { communityId: true },
-            });
-            targetCommunityId = post?.communityId;
-        }
 
-        if (targetCommunityId) {
-            const { prisma } = await import("@/shared/infrastructure/prisma");
-            const comm = await prisma.community.findUnique({
-                where: { id: targetCommunityId },
-                select: { slug: true }
-            });
-            if (comm?.slug) {
-                revalidatePath(`/communities/${comm.slug}`);
+        if (vibeRepository.getCommunitySlugForPost) {
+            const slug = await vibeRepository.getCommunitySlugForPost(
+                postIdOrCommunityId?.postId,
+                postIdOrCommunityId?.communityId
+            );
+            if (slug) {
+                revalidatePath(`/communities/${slug}`);
             }
         }
     } catch (e) {
@@ -65,8 +58,8 @@ export async function creatPost(
     communityId?: string
 ) {
     try {
-        const userId = await getDbUserId() ;
-        if(!userId) return { success: false, error: 'User is not authenticated. Please log in.' }; 
+        const userId = await getDbUserId();
+        if (!userId) return { success: false, error: 'User is not authenticated. Please log in.' };
 
         const isPolicyAccepted = await isCurrentUserPolicyAccepted();
         if (!isPolicyAccepted) {
@@ -76,17 +69,17 @@ export async function creatPost(
                 error: 'Please accept the platform policy before posting.'
             };
         }
-        
+
         const result = await createVibeUseCase.execute(content, mediaUrl, mediaType, userId, tags, undefined, categoryId, vibeId, techContext, postType, poll, quotedPostId, communityId);
-        
+
         if (!result.success) {
-            const errorMsg = typeof result.error === 'object' && result.error && 'message' in result.error 
-                ? (result.error as any).message 
+            const errorMsg = typeof result.error === 'object' && result.error && 'message' in result.error
+                ? (result.error as any).message
                 : (typeof result.error === 'string' ? result.error : 'Failed to create a post!');
             return { success: false, error: errorMsg };
         }
 
-        await revalidateAllFeedPaths({ communityId }); 
+        await revalidateAllFeedPaths({ communityId });
 
         // Publish realtime:feed broadcast event so all connected clients receive the LinkedIn-style fresh posts pill
         try {
@@ -109,13 +102,13 @@ export async function creatPost(
         if (result.value?.id && content) {
             import("@/modules/notification/application/notifyMentionedUsers")
                 .then(({ notifyMentionedUsers }) => notifyMentionedUsers(content, userId, result.value.id))
-                .catch(() => {});
+                .catch(() => { });
         }
 
-        return {success : true , post: result.value} ; 
-    }catch (er: any){
+        return { success: true, post: result.value };
+    } catch (er: any) {
         logger.error('failed to create a post!', er);
-        return {success : false, error : er?.message || 'Failed to create a post!'}
+        return { success: false, error: er?.message || 'Failed to create a post!' }
     }
 }
 
@@ -233,10 +226,10 @@ export async function createPostFormAction(prevState: any, formData: FormData) {
         if (result?.success) {
             return { success: true };
         }
-        return { 
-            success: false, 
-            requiresPolicy: Boolean(result?.requiresPolicy), 
-            error: result?.error || 'Failed to drop vibe.' 
+        return {
+            success: false,
+            requiresPolicy: Boolean(result?.requiresPolicy),
+            error: result?.error || 'Failed to drop vibe.'
         };
     } catch (err: any) {
         logger.error('Error in createPostFormAction', err);
@@ -252,7 +245,7 @@ export async function createPostFormAction(prevState: any, formData: FormData) {
 export async function getPosts(params: ExplorePostsCriteria = {}) {
     try {
         // Opportunistically check and notify any expired polls
-        checkAndNotifyExpiredPolls().catch(() => {});
+        checkAndNotifyExpiredPolls().catch(() => { });
 
         const userId = params.userId || (await getDbUserId()) || undefined;
 
@@ -293,51 +286,9 @@ export async function getPosts(params: ExplorePostsCriteria = {}) {
         });
 
         // Hydrate pinned participation context for the logged-in user if available
-        if (userId && Array.isArray(result.data) && result.data.length > 0) {
+        if (userId && Array.isArray(result.data) && result.data.length > 0 && engagementRepository.getUserFeedParticipations) {
             const postIds = result.data.map((p: any) => p.id);
-            const { prisma } = await import("@/shared/infrastructure/prisma");
-
-            const userParticipations = await prisma.comment.findMany({
-                where: {
-                    postId: { in: postIds },
-                    OR: [
-                        { authorId: userId },
-                        { replies: { some: { authorId: userId } } },
-                    ],
-                    parentId: null, // Top-level comment container
-                },
-                include: {
-                    author: {
-                        select: { id: true, name: true, username: true, image: true },
-                    },
-                    likes: {
-                        select: {
-                            userId: true,
-                            user: { select: { id: true, name: true, username: true, image: true } },
-                        },
-                    },
-                    _count: {
-                        select: { likes: true },
-                    },
-                    replies: {
-                        include: {
-                            author: {
-                                select: { id: true, name: true, username: true, image: true },
-                            },
-                            likes: {
-                                select: {
-                                    userId: true,
-                                    user: { select: { id: true, name: true, username: true, image: true } },
-                                },
-                            },
-                            _count: {
-                                select: { likes: true },
-                            },
-                        },
-                        orderBy: { createdAt: "asc" },
-                    },
-                },
-            });
+            const userParticipations = await engagementRepository.getUserFeedParticipations(postIds, userId);
 
             if (userParticipations.length > 0) {
                 const commentMap = new Map<string, any[]>();
@@ -354,35 +305,31 @@ export async function getPosts(params: ExplorePostsCriteria = {}) {
             }
         }
 
-        return result; 
-    } catch (er){
+        return result;
+    } catch (er) {
         logger.error('failed to fetch posts!', er);
         return { data: [], nextCursor: null };
     }
 }
 //3// to toggle Likes on the post
-export async function toggleLike(postId : string){
+export async function toggleLike(postId: string) {
     try {
-        const userId = await getDbUserId() ;
-        if(!userId) return { success: false, error: 'Unauthorized' };
-        
+        const userId = await getDbUserId();
+        if (!userId) return { success: false, error: 'Unauthorized' };
+
         const result = await toggleLikeUseCase.execute(postId, userId);
         if (!result.success) {
-            return {success : false, error : 'failed to toggle like!'}
+            return { success: false, error: 'failed to toggle like!' }
         }
 
         const isLiked = result.value.isLiked;
 
         // Invalidate Redis query cache & publish realtime like_toggled event
         try {
-            const { prisma } = await import("@/shared/infrastructure/prisma");
             const { cacheService } = await import("@/shared/infrastructure/di-container");
             const [likesCount, user] = await Promise.all([
-                prisma.like.count({ where: { postId } }),
-                prisma.user.findUnique({
-                    where: { id: userId },
-                    select: { id: true, name: true, username: true, image: true },
-                }),
+                engagementRepository.getPostLikesCount ? engagementRepository.getPostLikesCount(postId) : Promise.resolve(0),
+                profileRepository.getBasicUser ? profileRepository.getBasicUser(userId) : Promise.resolve(null),
             ]);
 
             if (cacheService && typeof (cacheService as any).delByPattern === "function") {
@@ -408,42 +355,42 @@ export async function toggleLike(postId : string){
         }
 
         await revalidateAllFeedPaths({ postId });
-        return {success : true, isLiked} ;
+        return { success: true, isLiked };
     } catch (error) {
         logger.error('failed to toggle like!', error, { postId });
-        return {success : false, error : 'failed to toggle like!'}
+        return { success: false, error: 'failed to toggle like!' }
     }
 }
 
 //3.5 to toggle Bookmarks on the post
-export async function toggleBookmark(postId : string){
+export async function toggleBookmark(postId: string) {
     try {
-        const userId = await getDbUserId() ;
-        if(!userId) return { success: false, error: 'Unauthorized' };
-        
+        const userId = await getDbUserId();
+        if (!userId) return { success: false, error: 'Unauthorized' };
+
         const result = await toggleBookmarkUseCase.execute(postId, userId);
         if (!result.success) {
-            return {success : false, error : 'failed to toggle bookmark!'}
+            return { success: false, error: 'failed to toggle bookmark!' }
         }
 
         // Only revalidate the bookmarks page so other feed pages don't perform unnecessary full-page refreshes
         revalidatePath('/bookmarks');
-        return {success : true, isBookmarked: result.value.isBookmarked} ;
+        return { success: true, isBookmarked: result.value.isBookmarked };
     } catch (error) {
         logger.error('failed to toggle bookmark!', error, { postId });
-        return {success : false, error : 'failed to toggle bookmark!'}
+        return { success: false, error: 'failed to toggle bookmark!' }
     }
 }
 
 //3.6 to toggle ReGrid (Repost/Share) on the post
-export async function toggleReGrid(postId : string){
+export async function toggleReGrid(postId: string) {
     try {
-        const userId = await getDbUserId() ;
-        if(!userId) return { success: false, error: 'Unauthorized' };
-        
+        const userId = await getDbUserId();
+        if (!userId) return { success: false, error: 'Unauthorized' };
+
         const result = await toggleReGridUseCase.execute(postId, userId);
         if (!result.success) {
-            return {success : false, error : 'failed to toggle regrid!'}
+            return { success: false, error: 'failed to toggle regrid!' }
         }
 
         await revalidateAllFeedPaths({ postId });
@@ -467,19 +414,19 @@ export async function toggleReGrid(postId : string){
             }
         }
 
-        return {success : true, isReGridded: result.value.isReGridded} ;
+        return { success: true, isReGridded: result.value.isReGridded };
     } catch (error) {
         logger.error('failed to toggle regrid!', error, { postId });
-        return {success : false, error : 'failed to toggle regrid!'}
+        return { success: false, error: 'failed to toggle regrid!' }
     }
 }
 
 //4//to create a comment or reply
-export async function createComment(postId : string, content : string, parentId?: string, mediaUrl?: string, mediaType?: string){
+export async function createComment(postId: string, content: string, parentId?: string, mediaUrl?: string, mediaType?: string) {
     try {
-        const userId = await getDbUserId() ;
-        if(!userId) return { success: false, error: 'Unauthorized' };
-        if(!content?.trim() && !mediaUrl) throw new Error('Comment content or image is required!') ;
+        const userId = await getDbUserId();
+        if (!userId) return { success: false, error: 'Unauthorized' };
+        if (!content?.trim() && !mediaUrl) throw new Error('Comment content or image is required!');
 
         const isPolicyAccepted = await isCurrentUserPolicyAccepted();
         if (!isPolicyAccepted) {
@@ -489,10 +436,10 @@ export async function createComment(postId : string, content : string, parentId?
                 error: 'Please accept the platform policy before commenting or replying.'
             };
         }
-        
+
         const result = await addCommentUseCase.execute(postId, userId, content || '', parentId, mediaUrl, mediaType);
         if (!result.success) {
-            return {success : false, error : 'failed to create a comment!'}
+            return { success: false, error: 'failed to create a comment!' }
         }
 
         await revalidateAllFeedPaths({ postId });
@@ -521,13 +468,13 @@ export async function createComment(postId : string, content : string, parentId?
         if (result.value?.comment?.id && content) {
             import("@/modules/notification/application/notifyMentionedUsers")
                 .then(({ notifyMentionedUsers }) => notifyMentionedUsers(content, userId, postId, result.value.comment.id))
-                .catch(() => {});
+                .catch(() => { });
         }
 
-        return {success : true , comment: result.value.comment};
-    }catch (error){
+        return { success: true, comment: result.value.comment };
+    } catch (error) {
         logger.error('failed to create comment!', error, { postId });
-        return {success : false, error : 'failed to create a comment!'}
+        return { success: false, error: 'failed to create a comment!' }
     }
 }
 
@@ -535,13 +482,13 @@ export async function createComment(postId : string, content : string, parentId?
 export async function deleteComment(commentId: string) {
     try {
         const userId = await getDbUserId();
-        if(!userId) return { success: false, error: 'Unauthorized' };
-        
+        if (!userId) return { success: false, error: 'Unauthorized' };
+
         const result = await deleteCommentUseCase.execute(commentId, userId);
         if (!result.success) {
-            return {success: false, error: 'failed to delete comment'};
+            return { success: false, error: 'failed to delete comment' };
         }
-        
+
         await revalidateAllFeedPaths();
 
         // Invalidate Redis feed query cache & publish realtime update
@@ -562,10 +509,10 @@ export async function deleteComment(commentId: string) {
             logger.warn("Failed to invalidate feed cache on comment delete", { error: cacheErr?.message });
         }
 
-        return {success: true};
+        return { success: true };
     } catch (error) {
         logger.error('failed to delete comment', error, { commentId });
-        return {success: false, error: 'failed to delete comment'};
+        return { success: false, error: 'failed to delete comment' };
     }
 }
 
@@ -580,54 +527,35 @@ export async function getPostById(postId: string) {
 }
 
 //5//to delete the post
-export async function deletePost(postId : string){
+export async function deletePost(postId: string) {
     try {
-        const userId = await getDbUserId() ;
-        if(!userId) return ;
-        
+        const userId = await getDbUserId();
+        if (!userId) return;
+
         const result = await deleteVibeUseCase.execute(postId, userId);
         if (!result.success) {
-             throw new Error(result.error.message);
+            throw new Error(result.error.message);
         }
 
         await revalidateAllFeedPaths({ postId }); // purge the cash
-        return {success : true} ;
-    }catch (er: any){
+        return { success: true };
+    } catch (er: any) {
         logger.error('failed to delete a post!', er, { postId });
-        return {success : false, error : er.message || 'failed to delete a post!'}
+        return { success: false, error: er.message || 'failed to delete a post!' }
     }
 }
 
 export async function checkAndNotifyExpiredPolls(): Promise<number> {
     try {
-        const { prisma } = await import("@/shared/infrastructure/prisma");
         const { notificationRepository, cacheService } = await import("@/shared/infrastructure/di-container");
-
-        const expiredPolls = await prisma.poll.findMany({
-            where: {
-                expiresAt: { lte: new Date() },
-                expiredNotified: false,
-            },
-            include: {
-                post: {
-                    select: {
-                        authorId: true,
-                        content: true,
-                    },
-                },
-            },
-            take: 20,
-        });
+        const expiredPolls = pollRepository.findAndMarkExpiredPolls
+            ? await pollRepository.findAndMarkExpiredPolls(20)
+            : [];
 
         if (!expiredPolls || expiredPolls.length === 0) return 0;
 
         for (const poll of expiredPolls) {
             try {
-                await prisma.poll.update({
-                    where: { id: poll.id },
-                    data: { expiredNotified: true },
-                });
-
                 if (poll.post?.authorId) {
                     const notif = await notificationRepository.create({
                         userId: poll.post.authorId,
@@ -672,8 +600,7 @@ export async function votePollAction(pollId: string, optionId: string) {
             return { success: false, error: 'You must be logged in to vote.' };
         }
 
-        const { pollRepository, cacheService, notificationRepository } = await import("@/shared/infrastructure/di-container");
-        const { prisma } = await import("@/shared/infrastructure/prisma");
+        const { cacheService, notificationRepository } = await import("@/shared/infrastructure/di-container");
         const result = await pollRepository.castVote({ pollId, optionId, userId });
 
         // Invalidate cached tallies
@@ -681,13 +608,9 @@ export async function votePollAction(pollId: string, optionId: string) {
         revalidatePath('/');
 
         // Find poll and associated post
-        const pollRecord = await prisma.poll.findUnique({
-            where: { id: pollId },
-            select: {
-                postId: true,
-                post: { select: { authorId: true } },
-            },
-        });
+        const pollRecord = pollRepository.findPollWithAuthor
+            ? await pollRepository.findPollWithAuthor(pollId)
+            : null;
 
         // Broadcast realtime:feed event for socket synchronization across all viewing clients
         try {
@@ -716,10 +639,9 @@ export async function votePollAction(pollId: string, optionId: string) {
                 });
 
                 if (cacheService && typeof (cacheService as any).publish === "function") {
-                    const voter = await prisma.user.findUnique({
-                        where: { id: userId },
-                        select: { name: true, username: true },
-                    });
+                    const voter = profileRepository.getBasicUser
+                        ? await profileRepository.getBasicUser(userId)
+                        : null;
                     const payload = JSON.stringify({
                         userId: pollRecord.post.authorId,
                         notification: {
@@ -742,7 +664,7 @@ export async function votePollAction(pollId: string, optionId: string) {
         }
 
         // Trigger background check for any expired polls
-        checkAndNotifyExpiredPolls().catch(() => {});
+        checkAndNotifyExpiredPolls().catch(() => { });
 
         return { success: true, tallies: result.tallies };
     } catch (error: any) {
@@ -806,24 +728,9 @@ export async function getTrendingShipsAction(limit: number = 6) {
 
 export async function getPostLikersAction(postId: string) {
     try {
-        const { prisma } = await import("@/shared/infrastructure/prisma");
-        const likes = await prisma.like.findMany({
-            where: { postId },
-            select: {
-                userId: true,
-                createdAt: true,
-                user: {
-                    select: {
-                        id: true,
-                        name: true,
-                        username: true,
-                        image: true,
-                    },
-                },
-            },
-            orderBy: { createdAt: "desc" },
-            take: 30,
-        });
+        const likes = engagementRepository.getPostLikers
+            ? await engagementRepository.getPostLikers(postId, 30)
+            : [];
 
         return { success: true, data: likes };
     } catch (error) {
@@ -840,98 +747,10 @@ export async function getPostCommentsAction(params: {
     sort?: 'recent' | 'oldest' | 'mine';
 }) {
     try {
-        const { postId, cursor, excludeIds, limit = 5, sort = 'recent' } = params;
-        const { prisma } = await import("@/shared/infrastructure/prisma");
         const currentUserId = await getDbUserId();
-
-        const whereClause: any = {
-            postId,
-            parentId: null,
-        };
-
-        if (Array.isArray(excludeIds) && excludeIds.length > 0) {
-            whereClause.id = { notIn: excludeIds };
-        }
-
-        if (sort === 'mine' && currentUserId) {
-            whereClause.OR = [
-                { authorId: currentUserId },
-                { replies: { some: { authorId: currentUserId } } },
-            ];
-        }
-
-        const comments = await prisma.comment.findMany({
-            where: whereClause,
-            include: {
-                author: {
-                    select: {
-                        id: true,
-                        name: true,
-                        username: true,
-                        image: true,
-                    },
-                },
-                likes: {
-                    select: {
-                        userId: true,
-                        user: {
-                            select: {
-                                id: true,
-                                name: true,
-                                username: true,
-                                image: true,
-                            },
-                        },
-                    },
-                },
-                _count: {
-                    select: {
-                        likes: true,
-                    },
-                },
-                replies: {
-                    include: {
-                        author: {
-                            select: {
-                                id: true,
-                                name: true,
-                                username: true,
-                                image: true,
-                            },
-                        },
-                        likes: {
-                            select: {
-                                userId: true,
-                                user: {
-                                    select: {
-                                        id: true,
-                                        name: true,
-                                        username: true,
-                                        image: true,
-                                    },
-                                },
-                            },
-                        },
-                        _count: {
-                            select: {
-                                likes: true,
-                            },
-                        },
-                    },
-                    orderBy: { createdAt: "asc" },
-                },
-            },
-            orderBy: { createdAt: sort === 'oldest' ? 'asc' : 'desc' },
-            take: limit + 1,
-            ...(cursor ? { skip: 1, cursor: { id: cursor } } : {}),
-        });
-
-        let nextCursor: string | null = null;
-        let data = comments;
-        if (comments.length > limit) {
-            data = comments.slice(0, limit);
-            nextCursor = data[data.length - 1]?.id || null;
-        }
+        const { data, nextCursor } = engagementRepository.getPostComments
+            ? await engagementRepository.getPostComments({ ...params, currentUserId })
+            : { data: [], nextCursor: null };
 
         return {
             success: true,
@@ -956,45 +775,14 @@ export async function toggleCommentLikeAction(commentId: string, postId: string)
         const userId = await getDbUserId();
         if (!userId) return { success: false, error: 'Unauthorized' };
 
-        const { prisma } = await import("@/shared/infrastructure/prisma");
-
-        const existingLike = await prisma.commentLike.findUnique({
-            where: {
-                userId_commentId: {
-                    userId,
-                    commentId,
-                },
-            },
-        });
-
-        let hasLiked = false;
-        if (existingLike) {
-            await prisma.commentLike.delete({
-                where: {
-                    userId_commentId: {
-                        userId,
-                        commentId,
-                    },
-                },
-            });
-            hasLiked = false;
-        } else {
-            await prisma.commentLike.create({
-                data: {
-                    userId,
-                    commentId,
-                },
-            });
-            hasLiked = true;
+        if (!engagementRepository.toggleCommentLike) {
+            return { success: false, error: 'Comment like repository unavailable' };
         }
 
-        const [likesCount, user] = await Promise.all([
-            prisma.commentLike.count({ where: { commentId } }),
-            prisma.user.findUnique({
-                where: { id: userId },
-                select: { id: true, name: true, username: true, image: true },
-            }),
-        ]);
+        const { hasLiked, likesCount } = await engagementRepository.toggleCommentLike(commentId, userId);
+        const user = profileRepository.getBasicUser
+            ? await profileRepository.getBasicUser(userId)
+            : null;
 
         // Publish realtime:feed broadcast for instant client synchronisation
         try {
@@ -1022,10 +810,9 @@ export async function toggleCommentLikeAction(commentId: string, postId: string)
         // Dispatch COMMENT_LIKE notification when user likes another developer's comment
         if (hasLiked) {
             try {
-                const targetComment = await prisma.comment.findUnique({
-                    where: { id: commentId },
-                    select: { authorId: true, postId: true },
-                });
+                const targetComment = engagementRepository.getCommentAuthor
+                    ? await engagementRepository.getCommentAuthor(commentId)
+                    : null;
                 if (targetComment && targetComment.authorId && targetComment.authorId !== userId) {
                     const { notificationRepository, cacheService } = await import("@/shared/infrastructure/di-container");
                     const notif = await notificationRepository.create({
@@ -1074,24 +861,9 @@ export async function toggleCommentLikeAction(commentId: string, postId: string)
 // 7. Get Users Who Liked a Comment or Reply
 export async function getCommentLikersAction(commentId: string) {
     try {
-        const { prisma } = await import("@/shared/infrastructure/prisma");
-        const likes = await prisma.commentLike.findMany({
-            where: { commentId },
-            select: {
-                userId: true,
-                createdAt: true,
-                user: {
-                    select: {
-                        id: true,
-                        name: true,
-                        username: true,
-                        image: true,
-                    },
-                },
-            },
-            orderBy: { createdAt: "desc" },
-            take: 30,
-        });
+        const likes = engagementRepository.getCommentLikers
+            ? await engagementRepository.getCommentLikers(commentId, 30)
+            : [];
 
         return { success: true, data: likes };
     } catch (error) {
@@ -1103,4 +875,4 @@ export async function getCommentLikersAction(commentId: string) {
 
 
 
-
+

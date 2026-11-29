@@ -177,4 +177,159 @@ export class PrismaEngagementRepository implements IEngagementRepository {
       return failure(new Error("failed to delete comment"));
     }
   }
+
+  async getUserFeedParticipations(postIds: string[], userId: string): Promise<any[]> {
+    return await this.db.comment.findMany({
+      where: {
+        postId: { in: postIds },
+        OR: [
+          { authorId: userId },
+          { replies: { some: { authorId: userId } } },
+        ],
+        parentId: null,
+      },
+      include: {
+        author: { select: { id: true, name: true, username: true, image: true } },
+        likes: {
+          select: {
+            userId: true,
+            user: { select: { id: true, name: true, username: true, image: true } },
+          },
+        },
+        _count: { select: { likes: true } },
+        replies: {
+          include: {
+            author: { select: { id: true, name: true, username: true, image: true } },
+            likes: {
+              select: {
+                userId: true,
+                user: { select: { id: true, name: true, username: true, image: true } },
+              },
+            },
+            _count: { select: { likes: true } },
+          },
+          orderBy: { createdAt: "asc" },
+        },
+      },
+    });
+  }
+
+  async getPostLikesCount(postId: string): Promise<number> {
+    return await this.db.like.count({ where: { postId } });
+  }
+
+  async getPostLikers(postId: string, limit: number = 30): Promise<any[]> {
+    return await this.db.like.findMany({
+      where: { postId },
+      select: {
+        userId: true,
+        createdAt: true,
+        user: { select: { id: true, name: true, username: true, image: true } },
+      },
+      orderBy: { createdAt: "desc" },
+      take: limit,
+    });
+  }
+
+  async getPostComments(params: {
+    postId: string;
+    cursor?: string;
+    excludeIds?: string[];
+    limit?: number;
+    sort?: 'recent' | 'oldest' | 'mine';
+    currentUserId?: string | null;
+  }): Promise<{ data: any[]; nextCursor: string | null }> {
+    const { postId, cursor, excludeIds, limit = 5, sort = 'recent', currentUserId } = params;
+    const whereClause: any = { postId, parentId: null };
+    if (Array.isArray(excludeIds) && excludeIds.length > 0) {
+      whereClause.id = { notIn: excludeIds };
+    }
+    if (sort === 'mine' && currentUserId) {
+      whereClause.OR = [
+        { authorId: currentUserId },
+        { replies: { some: { authorId: currentUserId } } },
+      ];
+    }
+
+    const comments = await this.db.comment.findMany({
+      where: whereClause,
+      include: {
+        author: { select: { id: true, name: true, username: true, image: true } },
+        likes: {
+          select: {
+            userId: true,
+            user: { select: { id: true, name: true, username: true, image: true } },
+          },
+        },
+        _count: { select: { likes: true } },
+        replies: {
+          include: {
+            author: { select: { id: true, name: true, username: true, image: true } },
+            likes: {
+              select: {
+                userId: true,
+                user: { select: { id: true, name: true, username: true, image: true } },
+              },
+            },
+            _count: { select: { likes: true } },
+          },
+          orderBy: { createdAt: "asc" },
+        },
+      },
+      orderBy: { createdAt: sort === 'oldest' ? 'asc' : 'desc' },
+      take: limit + 1,
+      ...(cursor ? { skip: 1, cursor: { id: cursor } } : {}),
+    });
+
+    let nextCursor: string | null = null;
+    let data = comments;
+    if (comments.length > limit) {
+      data = comments.slice(0, limit);
+      nextCursor = data[data.length - 1]?.id || null;
+    }
+
+    return { data, nextCursor };
+  }
+
+  async toggleCommentLike(commentId: string, userId: string): Promise<{ hasLiked: boolean; likesCount: number }> {
+    const existingLike = await this.db.commentLike.findUnique({
+      where: { userId_commentId: { userId, commentId } },
+    });
+
+    let hasLiked = false;
+    if (existingLike) {
+      await this.db.commentLike.delete({
+        where: { userId_commentId: { userId, commentId } },
+      });
+      hasLiked = false;
+    } else {
+      await this.db.commentLike.create({
+        data: { userId, commentId },
+      });
+      hasLiked = true;
+    }
+
+    const likesCount = await this.db.commentLike.count({ where: { commentId } });
+    return { hasLiked, likesCount };
+  }
+
+  async getCommentAuthor(commentId: string): Promise<{ authorId: string; postId: string } | null> {
+    return await this.db.comment.findUnique({
+      where: { id: commentId },
+      select: { authorId: true, postId: true },
+    });
+  }
+
+  async getCommentLikers(commentId: string, limit: number = 30): Promise<any[]> {
+    return await this.db.commentLike.findMany({
+      where: { commentId },
+      select: {
+        userId: true,
+        createdAt: true,
+        user: { select: { id: true, name: true, username: true, image: true } },
+      },
+      orderBy: { createdAt: "desc" },
+      take: limit,
+    });
+  }
 }

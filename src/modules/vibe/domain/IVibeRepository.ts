@@ -49,4 +49,5 @@ export interface IVibeRepository {
     getPostsByIds(postIds: string[], viewerId?: string): Promise<VibePost[]>;
     deletePost(postId: string, userId: string, tx?: any): Promise<Result<void>>;
     getTrendingShips(limit?: number): Promise<any[]>;
+    getCommunitySlugForPost?(postId?: string, communityId?: string | null): Promise<string | null>;
 }

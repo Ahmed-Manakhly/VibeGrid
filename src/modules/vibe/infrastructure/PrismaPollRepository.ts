@@ -236,4 +236,31 @@ export class PrismaPollRepository implements IPollRepository {
       expiresAt: poll.expiresAt.toISOString(),
     };
   }
+
+  async findAndMarkExpiredPolls(limit: number = 20) {
+    const expiredPolls = await this.prisma.poll.findMany({
+      where: {
+        expiresAt: { lte: new Date() },
+        expiredNotified: false,
+      },
+      include: {
+        post: {
+          select: {
+            authorId: true,
+            content: true,
+          },
+        },
+      },
+      take: limit,
+    });
+
+    for (const poll of expiredPolls) {
+      await this.prisma.poll.update({
+        where: { id: poll.id },
+        data: { expiredNotified: true },
+      });
+    }
+
+    return expiredPolls;
+  }
 }

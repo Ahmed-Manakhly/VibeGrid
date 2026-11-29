@@ -40,6 +40,7 @@ export interface IPollRepository {
   findByPostId(postId: string, userId?: string | null): Promise<Poll | null>;
   findById(pollId: string, userId?: string | null): Promise<Poll | null>;
   findPollWithAuthor?(targetId: string): Promise<PollWithAuthor | null>;
+  findAndMarkExpiredPolls?(limit?: number): Promise<Array<{ id: string; postId: string; post: { authorId: string; content: string | null } | null }>>;
   castVote(input: CastVoteInput): Promise<{ success: boolean; tallies: PollTallies }>;
   getTallies(pollId: string, userId?: string | null): Promise<PollTallies | null>;
 }

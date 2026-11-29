@@ -215,4 +215,21 @@ export class PrismaVibeRepository implements IVibeRepository {
       return [];
     }
   }
+
+  async getCommunitySlugForPost(postId?: string, communityId?: string | null): Promise<string | null> {
+    let targetCommunityId = communityId;
+    if (!targetCommunityId && postId) {
+      const post = await this.db.post.findUnique({
+        where: { id: postId },
+        select: { communityId: true },
+      });
+      targetCommunityId = post?.communityId;
+    }
+    if (!targetCommunityId) return null;
+    const comm = await this.db.community.findUnique({
+      where: { id: targetCommunityId },
+      select: { slug: true },
+    });
+    return comm?.slug || null;
+  }
 }
