@@ -90,6 +90,7 @@ describe('VibeGrid SEO & Social Graph Engine', () => {
       expect((meta.twitter as any)?.card).toBe('summary_large_image');
       expect((meta.robots as any)?.index).toBe(true);
       expect((meta.verification as any)?.google).toBe(siteConfig.googleSiteVerification);
+      expect((meta.verification as any)?.other?.['msvalidate.01']).toBe(siteConfig.bingSiteVerification);
     });
 
     it('should append site name to custom title', () => {

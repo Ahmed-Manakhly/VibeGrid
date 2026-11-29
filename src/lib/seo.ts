@@ -45,6 +45,9 @@ export const siteConfig = {
   googleSiteVerification:
     process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ||
     "Pky-uCu5bnoW9fDw4G8EU8RLooi-CaaWpWU9pIkCHVA",
+  bingSiteVerification:
+    process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION ||
+    "2981F6413B50F1BD92FECF41B540300E",
 };
 
 // ============================================================================
@@ -227,6 +230,9 @@ export function generatePageMetadata({
     },
     verification: {
       google: siteConfig.googleSiteVerification,
+      other: {
+        "msvalidate.01": siteConfig.bingSiteVerification,
+      },
     },
     category: siteConfig.category,
     manifest: "/manifest.json",
