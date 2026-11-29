@@ -5,6 +5,7 @@ import communitiesData from '@/data/communities.json';
 import messagesData from '@/data/messages.json';
 import notificationsData from '@/data/notifications.json';
 import authData from '@/data/auth.json';
+import errorsData from '@/data/errors.json';
 
 export type SupportedLanguage = 'en' | 'ar';
 
@@ -16,6 +17,7 @@ const dictionaries: Record<string, Record<string, any>> = {
   messages: messagesData,
   notifications: notificationsData,
   auth: authData,
+  errors: errorsData,
 };
 
 /**
@@ -80,4 +82,5 @@ export const copy = {
   messages: messagesData,
   notifications: notificationsData,
   auth: authData,
+  errors: errorsData,
 };

@@ -3,12 +3,13 @@
 import { getCurrentSession } from "@/lib/auth/server";
 import { acceptSolutionUseCase, unacceptSolutionUseCase, cacheService, logger } from "@/shared/infrastructure/di-container";
 import { revalidatePath } from "next/cache";
+import { t } from "@/lib/copy";
 
 export async function acceptSolutionAction(questionId: string, answerCommentId: string) {
   try {
     const session = await getCurrentSession();
     if (!session.isAuthenticated || !session.user) {
-      return { success: false, error: "Unauthorized. Please log in to accept a solution." };
+      return { success: false, error: t("errors.auth.loginToAcceptSolution") };
     }
 
     const result = await acceptSolutionUseCase.execute({
@@ -85,7 +86,7 @@ export async function acceptSolutionAction(questionId: string, answerCommentId: 
     };
   } catch (error: any) {
     logger.error("Failed to accept solution", error, { questionId, answerCommentId });
-    return { success: false, error: error.message || "Failed to accept solution." };
+    return { success: false, error: error.message || t("errors.qa.acceptFailed") };
   }
 }
 
@@ -93,7 +94,7 @@ export async function unacceptSolutionAction(questionId: string) {
   try {
     const session = await getCurrentSession();
     if (!session.isAuthenticated || !session.user) {
-      return { success: false, error: "Unauthorized. Please log in." };
+      return { success: false, error: t("errors.auth.unauthorized") };
     }
 
     await unacceptSolutionUseCase.execute({
@@ -131,6 +132,6 @@ export async function unacceptSolutionAction(questionId: string) {
     };
   } catch (error: any) {
     logger.error("Failed to unaccept solution", error, { questionId });
-    return { success: false, error: error.message || "Failed to unaccept solution." };
+    return { success: false, error: error.message || t("errors.qa.unacceptFailed") };
   }
 }

@@ -3,6 +3,7 @@
 import { getCurrentSession } from "@/lib/auth/server";
 import { revalidatePath } from "next/cache";
 import { getDbUserId } from "./user.action";
+import { t } from "@/lib/copy";
 
 import { getProfileUseCase, updateProfileUseCase, isFollowingUseCase, socialRepository, logger } from "@/shared/infrastructure/di-container";
 
@@ -24,7 +25,7 @@ export async function updateProfile(formData: FormData) {
         const username = formData.get("username") as string;
         // Validation: disallow temporary usernames prefixed with "user_"
         if (username && username.startsWith('user_')) {
-            return { success: false, error: 'Temporary usernames are not allowed. Please choose a custom handle.' };
+            return { success: false, error: t("errors.profile.tempUsernameNotAllowed") };
         }
         const bio = formData.get("bio") as string;
         const location = formData.get("location") as string;
@@ -60,10 +61,10 @@ export async function updateProfile(formData: FormData) {
             const asset = await fetchServerMediaAsset(avatarMediaId);
 
             if (!asset || asset.status !== 'READY') {
-                return { success: false, error: 'Invalid or unconfirmed avatar media asset' };
+                return { success: false, error: t("errors.profile.invalidMedia") };
             }
             if (asset.ownerId !== session.user.id) {
-                return { success: false, error: 'Unauthorized: You do not own this media asset' };
+                return { success: false, error: t("errors.profile.notAssetOwner") };
             }
 
             updateData.avatarMediaId = asset.id;
@@ -79,10 +80,10 @@ export async function updateProfile(formData: FormData) {
 
         // Handle Prisma unique constraint violation for username (P2002)
         if (error.code === 'P2002' || error.message?.includes('Unique constraint failed on the fields: (`username`)')) {
-            return { success: false, error: 'That username is already taken. Please choose a different handle.' };
+            return { success: false, error: t("errors.profile.usernameTaken") };
         }
 
-        return { success: false, error: error.message || "Failed to update profile" };
+        return { success: false, error: error.message || t("errors.profile.updateFailed") };
     }
 }
 
@@ -168,7 +169,7 @@ export async function createMilestoneAction(formData: FormData) {
         const achievedAtStr = formData.get("achievedAt") as string;
 
         if (!title || !title.trim()) {
-            return { success: false, error: "Milestone title is required." };
+            return { success: false, error: t("errors.profile.milestoneTitleRequired") };
         }
 
         const achievedAt = achievedAtStr ? new Date(achievedAtStr) : new Date();
@@ -205,7 +206,7 @@ export async function createMilestoneAction(formData: FormData) {
         };
     } catch (error: any) {
         logger.error("Error creating milestone", error);
-        return { success: false, error: error.message || "Failed to create milestone" };
+        return { success: false, error: error.message || t("errors.profile.milestoneCreateFailed") };
     }
 }
 
@@ -213,13 +214,13 @@ export async function deleteMilestoneAction(id: string) {
     try {
         const session = await getCurrentSession();
         if (!session.isAuthenticated || !session.user) {
-            return { success: false, error: "Unauthorized" };
+            return { success: false, error: t("errors.auth.unauthorized") };
         }
 
         const { milestoneRepository, cacheService } = await import("@/shared/infrastructure/di-container");
         const deleted = await milestoneRepository.delete(id, session.user.id);
         if (!deleted) {
-            return { success: false, error: "Milestone not found or unauthorized to delete." };
+            return { success: false, error: t("errors.profile.milestoneNotFoundOrUnauthorized") };
         }
 
         await cacheService.delete(`user:${session.user.id}:milestones`);
@@ -230,7 +231,7 @@ export async function deleteMilestoneAction(id: string) {
         return { success: true };
     } catch (error: any) {
         logger.error("Error deleting milestone", error);
-        return { success: false, error: error.message || "Failed to delete milestone" };
+        return { success: false, error: error.message || t("errors.profile.milestoneDeleteFailed") };
     }
 }
 

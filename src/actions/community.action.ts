@@ -18,6 +18,7 @@ import {
 } from "@/shared/infrastructure/di-container";
 import { CommunityRole } from "@prisma/client";
 import { revalidatePath } from "next/cache";
+import { t } from "@/lib/copy";
 
 export async function listCommunitiesAction(params: {
   tag?: string;
@@ -59,13 +60,13 @@ export async function getCommunityBySlugAction(slug: string) {
     });
 
     if (!community) {
-      return { success: false, error: "Community not found" };
+      return { success: false, error: t("errors.community.notFound") };
     }
 
     return { success: true, data: community };
   } catch (error: any) {
     logger.error("Failed to fetch community", error, { slug });
-    return { success: false, error: error.message || "Failed to fetch community." };
+    return { success: false, error: error.message || t("errors.community.fetchFailed") };
   }
 }
 
@@ -81,7 +82,7 @@ export async function createCommunityAction(formData: {
   try {
     const session = await getCurrentSession();
     if (!session.isAuthenticated || !session.user) {
-      return { success: false, error: "Unauthorized. Please log in to create a community." };
+      return { success: false, error: t("errors.auth.loginToCreateCommunity") };
     }
 
     const created = await createCommunityUseCase.execute({
@@ -93,7 +94,7 @@ export async function createCommunityAction(formData: {
     return { success: true, data: created };
   } catch (error: any) {
     logger.error("Failed to create community", error, { formData });
-    return { success: false, error: error.message || "Failed to create community." };
+    return { success: false, error: error.message || t("errors.community.createFailed") };
   }
 }
 
@@ -101,7 +102,7 @@ export async function joinCommunityAction(communityId: string, slug?: string) {
   try {
     const session = await getCurrentSession();
     if (!session.isAuthenticated || !session.user) {
-      return { success: false, error: "Unauthorized. Please log in to join." };
+      return { success: false, error: t("errors.auth.loginToJoin") };
     }
 
     const membership = await joinCommunityUseCase.execute({
@@ -117,7 +118,7 @@ export async function joinCommunityAction(communityId: string, slug?: string) {
     return { success: true, data: membership };
   } catch (error: any) {
     logger.error("Failed to join community", error, { communityId });
-    return { success: false, error: error.message || "Failed to join community." };
+    return { success: false, error: error.message || t("errors.community.joinFailed") };
   }
 }
 
@@ -125,7 +126,7 @@ export async function leaveCommunityAction(communityId: string, slug?: string) {
   try {
     const session = await getCurrentSession();
     if (!session.isAuthenticated || !session.user) {
-      return { success: false, error: "Unauthorized. Please log in." };
+      return { success: false, error: t("errors.auth.unauthorized") };
     }
 
     await leaveCommunityUseCase.execute({

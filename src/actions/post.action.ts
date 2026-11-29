@@ -2,6 +2,7 @@
 
 import { getDbUserId, isCurrentUserPolicyAccepted } from "./user.action";
 import { revalidatePath } from "next/cache";
+import { t } from "@/lib/copy";
 
 import {
     createVibeUseCase,
@@ -59,14 +60,14 @@ export async function creatPost(
 ) {
     try {
         const userId = await getDbUserId();
-        if (!userId) return { success: false, error: 'User is not authenticated. Please log in.' };
+        if (!userId) return { success: false, error: t("errors.auth.unauthorized") };
 
         const isPolicyAccepted = await isCurrentUserPolicyAccepted();
         if (!isPolicyAccepted) {
             return {
                 success: false,
                 requiresPolicy: true,
-                error: 'Please accept the platform policy before posting.'
+                error: t("errors.auth.policyRequired")
             };
         }
 
@@ -75,7 +76,7 @@ export async function creatPost(
         if (!result.success) {
             const errorMsg = typeof result.error === 'object' && result.error && 'message' in result.error
                 ? (result.error as any).message
-                : (typeof result.error === 'string' ? result.error : 'Failed to create a post!');
+                : (typeof result.error === 'string' ? result.error : t("errors.post.createFailed"));
             return { success: false, error: errorMsg };
         }
 
@@ -108,14 +109,14 @@ export async function creatPost(
         return { success: true, post: result.value };
     } catch (er: any) {
         logger.error('failed to create a post!', er);
-        return { success: false, error: er?.message || 'Failed to create a post!' }
+        return { success: false, error: er?.message || t("errors.post.createFailed") }
     }
 }
 
 // 1.2 helper to create a quote vibe
 export async function createQuoteVibeAction(quotedPostId: string, content: string, communityId?: string) {
-    if (!quotedPostId) return { success: false, error: "Target vibe ID is required to quote." };
-    if (!content?.trim()) return { success: false, error: "Quote commentary cannot be empty." };
+    if (!quotedPostId) return { success: false, error: t("errors.post.quoteTargetRequired") };
+    if (!content?.trim()) return { success: false, error: t("errors.post.quoteCommentaryRequired") };
     return await creatPost(content.trim(), undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, quotedPostId, communityId);
 }
 

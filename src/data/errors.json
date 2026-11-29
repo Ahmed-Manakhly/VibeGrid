@@ -1,0 +1,71 @@
+{
+  "en": {
+    "auth": {
+      "unauthorized": "User is not authenticated. Please log in.",
+      "unauthenticated": "Authentication required",
+      "policyRequired": "Please accept the platform policy before posting.",
+      "userNotSynced": "User not synced",
+      "loginToCreateCommunity": "Unauthorized. Please log in to create a community.",
+      "loginToJoin": "Unauthorized. Please log in to join.",
+      "loginToFollow": "Unauthorized. Please log in to follow technologies.",
+      "loginToAcceptSolution": "Unauthorized. Please log in to accept a solution.",
+      "loginToVote": "You must be logged in to vote."
+    },
+    "post": {
+      "createFailed": "Failed to create a post!",
+      "deleteFailed": "Failed to delete post.",
+      "deleteCommentFailed": "failed to delete comment",
+      "quoteTargetRequired": "Target vibe ID is required to quote.",
+      "quoteCommentaryRequired": "Quote commentary cannot be empty.",
+      "projectNameRequired": "Please enter a project name for Show & Ship mode.",
+      "emptyPost": "Post cannot be empty. Please enter some text, upload media, or add a poll.",
+      "categoryVibeRequired": "Please select both a Category and a Vibe before dropping your vibe.",
+      "pollQuestionRequired": "Please enter a question for your Tech Dilemma Poll.",
+      "invalidPollOptions": "A poll requires at least 2 distinct non-empty options.",
+      "pollDuplicateOption": "Poll options cannot contain duplicates.",
+      "pollExpired": "This poll has concluded.",
+      "pollOptionRequired": "Please select a valid poll option.",
+      "alreadyVoted": "You have already voted on this poll.",
+      "voteFailed": "Failed to cast vote on poll."
+    },
+    "profile": {
+      "tempUsernameNotAllowed": "Temporary usernames are not allowed. Please choose a custom handle.",
+      "invalidMedia": "Invalid or unconfirmed avatar media asset",
+      "notAssetOwner": "Unauthorized: You do not own this media asset",
+      "usernameTaken": "That username is already taken. Please choose a different handle.",
+      "updateFailed": "Failed to update profile",
+      "policyAcceptFailed": "Failed to accept platform policy",
+      "milestoneTitleRequired": "Milestone title is required.",
+      "milestoneNotFoundOrUnauthorized": "Milestone not found or unauthorized to delete.",
+      "milestoneCreateFailed": "Failed to create milestone",
+      "milestoneDeleteFailed": "Failed to delete milestone",
+      "toggleFollowFailed": "Error toggling follow"
+    },
+    "community": {
+      "notFound": "Community not found",
+      "createFailed": "Failed to create community",
+      "joinFailed": "Failed to join community",
+      "leaveFailed": "Failed to leave community",
+      "listFailed": "Failed to list communities.",
+      "fetchFailed": "Failed to fetch community.",
+      "feedFailed": "Failed to fetch community feed.",
+      "membersFailed": "Failed to fetch community members.",
+      "deleteFailed": "Failed to delete community.",
+      "userCommunitiesFailed": "Failed to fetch user communities.",
+      "updateSettingsFailed": "Failed to update guild settings.",
+      "updateRoleFailed": "Failed to update member role.",
+      "removeMemberFailed": "Failed to remove member."
+    },
+    "qa": {
+      "acceptFailed": "Failed to accept solution.",
+      "unacceptFailed": "Failed to unaccept solution."
+    },
+    "settings": {
+      "passwordRequired": "Current password and new password are required"
+    },
+    "general": {
+      "somethingWentWrong": "Something went wrong.",
+      "notFound": "Resource not found"
+    }
+  }
+}
