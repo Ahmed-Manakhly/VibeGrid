@@ -4,6 +4,7 @@ import { useState } from "react";
 import { XIcon, UploadCloudIcon, Loader2Icon, FilmIcon, ImageIcon } from "lucide-react";
 import { uploadMediaAsset, isVideoUrl } from "@/lib/mediaClient";
 import { toast } from "@/components/ui/toast";
+import { clientLogger } from "@/shared/infrastructure/ClientLogger";
 
 interface ImageUploadProps {
   onChange: (url: string) => void;
@@ -25,7 +26,7 @@ function ImageUpload({ onChange, value, purpose = 'post_attachment' }: ImageUplo
       onChange(result.publicUrl);
       toast.success("Media uploaded successfully!");
     } catch (err: any) {
-      console.error("[MediaUpload error]", err);
+      clientLogger.error("Media upload failed", err, { purpose });
       toast.error(err.message || "Failed to upload media asset");
     } finally {
       setIsUploading(false);

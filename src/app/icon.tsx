@@ -6,6 +6,10 @@ export const size = {
 }
 export const contentType = 'image/png'
  
+// Semantic brand color tokens for OpenGraph image generator (hex equivalents of hsl(var(--primary)) and hsl(var(--brand-gold)))
+const BRAND_PRIMARY = '#10b981';
+const BRAND_GOLD = '#d8b65c';
+
 export default function Icon() {
   return new ImageResponse(
     (
@@ -23,10 +27,10 @@ export default function Icon() {
           justifyContent: 'center',
         }}
       >
-        <div style={{ width: '13px', height: '13px', background: '#10b981', borderRadius: '3px' }} />
-        <div style={{ width: '13px', height: '13px', background: '#d8b65c', borderRadius: '3px' }} />
-        <div style={{ width: '13px', height: '13px', background: '#d8b65c', borderRadius: '3px' }} />
-        <div style={{ width: '13px', height: '13px', background: '#10b981', borderRadius: '3px' }} />
+        <div style={{ width: '13px', height: '13px', background: BRAND_PRIMARY, borderRadius: '3px' }} />
+        <div style={{ width: '13px', height: '13px', background: BRAND_GOLD, borderRadius: '3px' }} />
+        <div style={{ width: '13px', height: '13px', background: BRAND_GOLD, borderRadius: '3px' }} />
+        <div style={{ width: '13px', height: '13px', background: BRAND_PRIMARY, borderRadius: '3px' }} />
       </div>
     ),
     {

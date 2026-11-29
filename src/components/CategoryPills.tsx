@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { clientLogger } from "@/shared/infrastructure/ClientLogger";
 
 interface Category {
   id: string;
@@ -22,7 +23,7 @@ export function CategoryPills() {
       .then((data) => {
         if (data.categories) setCategories(data.categories);
       })
-      .catch(console.error);
+      .catch((err) => clientLogger.error("Failed to fetch category pills", err));
   }, []);
 
   if (categories.length === 0) return null;

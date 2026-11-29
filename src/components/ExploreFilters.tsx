@@ -3,6 +3,7 @@
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { t } from "@/lib/copy";
+import { clientLogger } from "@/shared/infrastructure/ClientLogger";
 
 export function ExploreFilters() {
   const searchParams = useSearchParams();
@@ -21,14 +22,14 @@ export function ExploreFilters() {
         if (data.categories) setCategories(data.categories);
         if (data.vibes) setVibes(data.vibes);
       })
-      .catch(console.error);
+      .catch((err) => clientLogger.error("Failed to load feed filters", err));
 
     fetch("/api/feed/tags?limit=30")
       .then((res) => res.json())
       .then((data) => {
         if (data.tags) setTags(data.tags);
       })
-      .catch(console.error)
+      .catch((err) => clientLogger.error("Failed to load trending tags", err))
       .finally(() => setIsTagsLoading(false));
   }, []);
 

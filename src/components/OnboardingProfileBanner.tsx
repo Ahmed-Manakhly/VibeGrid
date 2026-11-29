@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { useSession } from '@/components/auth/SessionProvider';
 import { Sparkles, ArrowRight, CheckCircle2, Circle, X } from 'lucide-react';
 import { ProfileRules } from '@/modules/social/domain/ProfileRules';
+import { clientLogger } from '@/shared/infrastructure/ClientLogger';
 
 export function OnboardingProfileBanner() {
   const { user, isAuthenticated, isLoading } = useSession();
@@ -49,8 +50,8 @@ export function OnboardingProfileBanner() {
             setDbProfile(p);
           }
         }
-      } catch (e) {
-        console.error('Failed to load onboarding checklist state', e);
+      } catch (err) {
+        clientLogger.warn('Failed to load onboarding checklist state', { error: err });
       }
     }
 
@@ -107,7 +108,7 @@ export function OnboardingProfileBanner() {
 
   return (
     <div className="w-full max-w-[1600px] mx-auto px-2 sm:px-4 lg:px-8 xl:px-12 pt-3 pb-2">
-      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-white/60 dark:border-white/10 bg-white/70 dark:bg-card/45 backdrop-blur-3xl p-3 sm:p-6 shadow-[0_20px_60px_-15px_rgba(4,120,87,0.08),0_10px_30px_-10px_rgba(216,182,92,0.14)] dark:shadow-[0_0_50px_rgba(4,120,87,0.15)] transition-all">
+      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-white/60 dark:border-white/10 bg-white/70 dark:bg-card/45 backdrop-blur-3xl p-3 sm:p-6 shadow-[0_20px_60px_-15px_hsl(var(--primary)/0.08),0_10px_30px_-10px_hsl(var(--brand-gold)/0.14)] dark:shadow-[0_0_50px_hsl(var(--primary)/0.15)] transition-all">
         {/* Ambient background glows matching login hero card */}
         <div className="pointer-events-none absolute -top-16 -left-16 size-48 rounded-full bg-brand-gold/25 dark:bg-brand-gold/15 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-16 -right-16 size-48 rounded-full bg-primary/25 dark:bg-primary/20 blur-3xl" />
@@ -127,7 +128,7 @@ export function OnboardingProfileBanner() {
           {/* Header Row */}
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-start gap-2.5 sm:gap-3 min-w-0 flex-1">
-              <div className="p-1.5 sm:p-2.5 rounded-xl sm:rounded-2xl bg-primary/15 border border-primary/30 text-primary shadow-[0_0_15px_rgba(16,185,129,0.2)] shrink-0 mt-0.5">
+              <div className="p-1.5 sm:p-2.5 rounded-xl sm:rounded-2xl bg-primary/15 border border-primary/30 text-primary shadow-[0_0_15px_hsl(var(--primary)/0.2)] shrink-0 mt-0.5">
                 <Sparkles className="size-4 sm:size-5 animate-pulse" />
               </div>
               <div className="min-w-0 flex-1 space-y-1">
@@ -157,7 +158,7 @@ export function OnboardingProfileBanner() {
           {/* Progress Bar */}
           <div className="w-full bg-secondary/80 dark:bg-muted/40 rounded-full h-1.5 overflow-hidden">
             <div
-              className="bg-gradient-to-r from-brand-gold via-emerald-400 to-primary h-full rounded-full transition-all duration-500 shadow-[0_0_12px_rgba(216,182,92,0.5)]"
+              className="bg-gradient-to-r from-brand-gold via-emerald-400 to-primary h-full rounded-full transition-all duration-500 shadow-[0_0_12px_hsl(var(--brand-gold)/0.5)]"
               style={{ width: `${progressPercent}%` }}
             />
           </div>

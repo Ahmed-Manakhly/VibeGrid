@@ -7,6 +7,7 @@ import { Loader2Icon, CheckCheck } from "lucide-react";
 import { useEffect, useState, useTransition, useCallback } from "react";
 import { useInView } from "react-intersection-observer";
 import { useRouter } from "next/navigation";
+import { clientLogger } from "@/shared/infrastructure/ClientLogger";
 import { useRealtime } from "@/shared/infrastructure/socket/RealtimeProvider";
 import { 
   markNotificationsAsRead, 
@@ -60,7 +61,7 @@ export function NotificationsList({
           setCursor(data.nextCursor || null);
         }
       } catch (error) {
-        console.error("Failed to sync realtime notification", error);
+        clientLogger.error("Failed to sync realtime notifications", error);
       }
     };
 
@@ -116,7 +117,7 @@ export function NotificationsList({
         setCursor(data.nextCursor || null);
       }
     } catch (err) {
-      console.error("Failed to load older notifications", err);
+      clientLogger.error("Failed to load older notifications", err, { cursor });
     } finally {
       setLoadingMore(false);
     }
@@ -133,7 +134,9 @@ export function NotificationsList({
       setNotifications((prev) =>
         prev.map((n) => (n.id === notification.id ? { ...n, read: true } : n))
       );
-      markNotificationsAsRead([notification.id]).catch(console.error);
+      markNotificationsAsRead([notification.id]).catch((err) =>
+        clientLogger.error("Failed to mark notification as read", err, { notificationId: notification.id })
+      );
     }
 
     if (notification.type === "COMMUNITY_JOIN" && notification.community?.slug) {

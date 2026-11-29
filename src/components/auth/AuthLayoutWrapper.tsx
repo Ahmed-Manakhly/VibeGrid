@@ -73,7 +73,7 @@ export function AuthLayoutWrapper({
         <div className="w-full max-w-5xl flex flex-col-reverse lg:grid lg:grid-cols-12 gap-6 lg:gap-10 items-stretch">
           
           {/* Left Column: Visual Hero Panel (Desktop left, Mobile bottom order) */}
-          <div className="w-full lg:col-span-5 flex flex-col justify-between p-6 sm:p-8 rounded-3xl backdrop-blur-3xl bg-white/70 dark:bg-card/25 border border-white/60 dark:border-white/10 shadow-[0_20px_60px_-15px_rgba(4,120,87,0.12),0_10px_30px_-10px_rgba(216,182,92,0.18)] dark:shadow-[0_0_50px_rgba(216,182,92,0.08)] relative overflow-hidden shrink-0">
+          <div className="w-full lg:col-span-5 flex flex-col justify-between p-6 sm:p-8 rounded-3xl backdrop-blur-3xl bg-white/70 dark:bg-card/25 border border-white/60 dark:border-white/10 shadow-[0_20px_60px_-15px_hsl(var(--primary)/0.12),0_10px_30px_-10px_hsl(var(--brand-gold)/0.18)] dark:shadow-[0_0_50px_hsl(var(--brand-gold)/0.08)] relative overflow-hidden shrink-0">
             <div className="absolute -top-24 -left-24 size-48 rounded-full bg-brand-gold/30 blur-3xl" />
             <div className="absolute -bottom-24 -right-24 size-48 rounded-full bg-primary/35 blur-3xl" />
 
@@ -147,7 +147,7 @@ export function AuthLayoutWrapper({
 
           {/* Right Column / Mobile Form Container: Glass Card (Mobile top order) */}
           <div className="w-full lg:col-span-7 flex flex-col justify-start shrink-0">
-            <div className="w-full backdrop-blur-3xl bg-white/70 dark:bg-card/45 border border-white/60 dark:border-primary/25 rounded-3xl p-6 sm:p-8 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.06),0_10px_30px_-10px_rgba(4,120,87,0.12)] dark:shadow-[0_0_50px_rgba(4,120,87,0.15)] relative">
+            <div className="w-full backdrop-blur-3xl bg-white/70 dark:bg-card/45 border border-white/60 dark:border-primary/25 rounded-3xl p-6 sm:p-8 shadow-[0_20px_60px_-15px_hsl(var(--foreground)/0.06),0_10px_30px_-10px_hsl(var(--primary)/0.12)] dark:shadow-[0_0_50px_hsl(var(--primary)/0.15)] relative">
               {children}
             </div>
           </div>

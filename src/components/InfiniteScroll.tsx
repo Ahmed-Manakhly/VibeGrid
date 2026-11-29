@@ -7,6 +7,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { useRealtime } from "@/shared/infrastructure/socket/RealtimeProvider";
 import { ArrowUpIcon } from "lucide-react";
 import { t } from "@/lib/copy";
+import { clientLogger } from "@/shared/infrastructure/ClientLogger";
 
 interface InfiniteScrollProps {
   initialPosts?: any[];
@@ -196,7 +197,7 @@ export function InfiniteScroll({
         router.refresh();
       }
     } catch (error) {
-      console.error("Failed to refresh feed:", error);
+      clientLogger.error("Failed to refresh feed", error, { apiUrl });
     } finally {
       setIsRefreshing(false);
     }
@@ -227,7 +228,7 @@ export function InfiniteScroll({
         setNextCursor(data.nextCursor);
       }
     } catch (error) {
-      console.error("Failed to load more posts", error);
+      clientLogger.error("Failed to load more posts", error, { apiUrl, cursor: nextCursor });
     } finally {
       setLoading(false);
     }

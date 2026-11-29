@@ -4,6 +4,7 @@ import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import { X, Filter, Tag, Layers, Flame, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { t } from "@/lib/copy";
+import { clientLogger } from "@/shared/infrastructure/ClientLogger";
 
 export function ActiveFilterChips() {
   const searchParams = useSearchParams();
@@ -20,7 +21,7 @@ export function ActiveFilterChips() {
         if (data.categories) setCategories(data.categories);
         if (data.vibes) setVibes(data.vibes);
       })
-      .catch(console.error);
+      .catch((err) => clientLogger.error("Failed to load active filter chips data", err));
   }, []);
 
   const currentCategory = searchParams.get("category");
