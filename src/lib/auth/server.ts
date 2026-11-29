@@ -134,11 +134,13 @@ export async function getCurrentSession(): Promise<SessionResult> {
 
     // Auto-heal ID synchronization if Auth service regenerated an ID
     if (dbUser.id !== payload.userId) {
-      await prisma.$executeRawUnsafe(
-        'UPDATE "User" SET id = $1 WHERE email = $2',
-        payload.userId,
-        payload.email
-      ).catch(() => {});
+      await prisma.$executeRaw`UPDATE "User" SET id = ${payload.userId} WHERE email = ${payload.email}`
+        .catch((syncErr: any) => {
+          logger.warn('[AUTH_FORENSIC_TRACE] Failed to auto-heal user ID synchronization', {
+            reqId,
+            error: syncErr?.message,
+          });
+        });
     }
 
     if (dbUser.name) name = dbUser.name;

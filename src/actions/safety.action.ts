@@ -128,37 +128,21 @@ export async function getBlockedUsersAction() {
     const currentUserId = await getDbUserId();
     if (!currentUserId) return { success: false, error: "User not synced", data: [] };
 
-    const { prisma } = await import("@/shared/infrastructure/prisma");
-    const blocks = await prisma.userBlock.findMany({
-      where: { blockerId: currentUserId },
-      include: {
-        blocked: {
-          select: {
-            id: true,
-            name: true,
-            username: true,
-            image: true,
-            bio: true,
-          },
-        },
-      },
-      orderBy: { createdAt: "desc" },
-    });
+    const { trustSafetyRepository } = await import("@/shared/infrastructure/di-container");
+    const blockedProfiles = trustSafetyRepository.getBlockedUsersWithProfiles
+      ? await trustSafetyRepository.getBlockedUsersWithProfiles(currentUserId)
+      : [];
 
     logger.info("getBlockedUsersAction query executed", {
       currentUserId,
-      blocksCount: blocks.length,
+      blocksCount: blockedProfiles.length,
     });
 
     return {
       success: true,
-      data: blocks.map((b: any) => ({
-        id: b.blocked.id,
-        name: b.blocked.name,
-        username: b.blocked.username,
-        image: b.blocked.image,
-        bio: b.blocked.bio,
-        blockedAt: b.createdAt.toISOString(),
+      data: blockedProfiles.map((b) => ({
+        ...b,
+        blockedAt: b.blockedAt.toISOString(),
       })),
     };
   } catch (err: any) {

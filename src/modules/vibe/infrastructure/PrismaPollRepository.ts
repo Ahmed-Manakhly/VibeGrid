@@ -51,6 +51,18 @@ export class PrismaPollRepository implements IPollRepository {
     });
   }
 
+  async findPollWithAuthor(targetId: string) {
+    return await this.prisma.poll.findFirst({
+      where: {
+        OR: [{ postId: targetId }, { id: targetId }],
+      },
+      include: {
+        options: { orderBy: { index: 'asc' }, select: { id: true, index: true } },
+        post: { select: { id: true, authorId: true } },
+      },
+    });
+  }
+
   async findByPostId(postId: string, userId?: string | null): Promise<Poll | null> {
     const record = await this.prisma.poll.findUnique({
       where: { postId },

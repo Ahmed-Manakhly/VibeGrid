@@ -28,10 +28,18 @@ export interface PollTallies {
   expiresAt: string;
 }
 
+export interface PollWithAuthor {
+  id: string;
+  postId: string;
+  options: Array<{ id: string; index: number }>;
+  post?: { id: string; authorId: string } | null;
+}
+
 export interface IPollRepository {
   createPoll(input: CreatePollInput): Promise<Poll>;
   findByPostId(postId: string, userId?: string | null): Promise<Poll | null>;
   findById(pollId: string, userId?: string | null): Promise<Poll | null>;
+  findPollWithAuthor?(targetId: string): Promise<PollWithAuthor | null>;
   castVote(input: CastVoteInput): Promise<{ success: boolean; tallies: PollTallies }>;
   getTallies(pollId: string, userId?: string | null): Promise<PollTallies | null>;
 }

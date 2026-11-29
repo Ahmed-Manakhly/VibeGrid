@@ -11,6 +11,7 @@ export class AcceptSolutionUseCase {
     success: boolean;
     solvedAt: Date | null;
     acceptedAnswerId: string | null;
+    answerAuthorId: string;
   }> {
     if (!input.questionId || !input.answerCommentId || !input.authorId) {
       throw new Error("Missing required parameters for accepting solution");
@@ -26,6 +27,7 @@ export class AcceptSolutionUseCase {
       success: true,
       solvedAt: result.post.solvedAt,
       acceptedAnswerId: result.post.acceptedAnswerId,
+      answerAuthorId: result.comment.authorId,
     };
   }
 }

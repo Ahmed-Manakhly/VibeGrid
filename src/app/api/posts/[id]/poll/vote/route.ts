@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCurrentSession } from "@/lib/auth/server";
 import { pollRepository, cacheService, notificationRepository, logger } from "@/shared/infrastructure/di-container";
-import { prisma } from "@/shared/infrastructure/prisma";
 import { PollVoteSchema } from "@/shared/infrastructure/http/dto/posts.dto";
 
 export async function POST(
@@ -27,16 +26,10 @@ export async function POST(
     }
     const { optionId, optionIndex } = parseResult.data;
 
-    // Find poll by postId or poll id
-    const pollRecord = await prisma.poll.findFirst({
-      where: {
-        OR: [{ postId: targetId }, { id: targetId }],
-      },
-      include: {
-        options: { orderBy: { index: "asc" } },
-        post: { select: { id: true, authorId: true } },
-      },
-    });
+    // Find poll by postId or poll id via repository
+    const pollRecord = pollRepository.findPollWithAuthor
+      ? await pollRepository.findPollWithAuthor(targetId)
+      : null;
 
     if (!pollRecord) {
       return NextResponse.json({ success: false, error: "Poll not found for the given post" }, { status: 404 });

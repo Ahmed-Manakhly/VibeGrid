@@ -118,6 +118,33 @@ export class PrismaTrustSafetyRepository implements ITrustSafetyRepository {
     return Array.from(new Set(blocks.map((b: any) => (b.blockerId === userId ? b.blockedId : b.blockerId))));
   }
 
+  async getBlockedUsersWithProfiles(userId: string) {
+    const blocks = await this.prisma.userBlock.findMany({
+      where: { blockerId: userId },
+      include: {
+        blocked: {
+          select: {
+            id: true,
+            name: true,
+            username: true,
+            image: true,
+            bio: true,
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    return blocks.map((b: any) => ({
+      id: b.blocked.id,
+      name: b.blocked.name,
+      username: b.blocked.username,
+      image: b.blocked.image,
+      bio: b.blocked.bio,
+      blockedAt: b.createdAt,
+    }));
+  }
+
   async createReport(data: {
     reporterId: string;
     targetType: 'USER' | 'POST' | 'COMMENT';

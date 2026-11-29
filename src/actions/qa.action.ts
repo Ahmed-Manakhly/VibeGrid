@@ -45,15 +45,11 @@ export async function acceptSolutionAction(questionId: string, answerCommentId: 
 
     // Notify the comment author that their answer was accepted as verified solution
     try {
-      const { prisma } = await import("@/shared/infrastructure/prisma");
       const { notificationRepository } = await import("@/shared/infrastructure/di-container");
-      const answerComment = await prisma.comment.findUnique({
-        where: { id: answerCommentId },
-        select: { authorId: true },
-      });
-      if (answerComment && answerComment.authorId && answerComment.authorId !== session.user.id) {
+      const answerAuthorId = result?.answerAuthorId;
+      if (answerAuthorId && answerAuthorId !== session.user.id) {
         const notif = await notificationRepository.create({
-          userId: answerComment.authorId,
+          userId: answerAuthorId,
           creatorId: session.user.id,
           type: "SOLUTION_ACCEPTED" as any,
           postId: questionId,
@@ -61,11 +57,11 @@ export async function acceptSolutionAction(questionId: string, answerCommentId: 
         });
         if (cacheService && typeof (cacheService as any).publish === "function") {
           const notifPayload = JSON.stringify({
-            userId: answerComment.authorId,
+            userId: answerAuthorId,
             notification: {
               id: notif.id,
               type: "SOLUTION_ACCEPTED",
-              userId: answerComment.authorId,
+              userId: answerAuthorId,
               creatorId: session.user.id,
               creatorName: session.user.name,
               creatorUsername: session.user.username,
