@@ -261,7 +261,7 @@ export function CommunityHeader({ community, categories = [] }: CommunityHeaderP
                   </AlertDialogTrigger>
                   <AlertDialogContent>
                     <AlertDialogHeader>
-                      <AlertDialogTitle>Delete Guild "{community.name}"?</AlertDialogTitle>
+                      <AlertDialogTitle>Delete Guild &quot;{community.name}&quot;?</AlertDialogTitle>
                       <AlertDialogDescription>
                         This will permanently delete this guild and remove all member associations. This action cannot be undone.
                       </AlertDialogDescription>

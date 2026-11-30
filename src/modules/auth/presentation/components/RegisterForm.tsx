@@ -306,7 +306,7 @@ export function RegisterForm({ initialEmail = '', initialVerify = false }: Regis
             onClick={handleResendCode}
             className="text-xs text-accent hover:underline text-center mt-1"
           >
-            Didn't receive code? Resend
+            Didn&apos;t receive code? Resend
           </button>
         </form>
       )}

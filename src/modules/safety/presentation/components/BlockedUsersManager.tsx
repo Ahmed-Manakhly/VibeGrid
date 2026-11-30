@@ -80,7 +80,7 @@ export function BlockedUsersManager() {
             <CheckCircle className="size-6 text-emerald-400 mx-auto opacity-80" />
             <p className="text-sm font-medium text-foreground">No Blocked Accounts</p>
             <p className="text-xs text-muted-foreground">
-              You haven't blocked any developers on VibeGrid.
+              You haven&apos;t blocked any developers on VibeGrid.
             </p>
           </div>
         ) : (

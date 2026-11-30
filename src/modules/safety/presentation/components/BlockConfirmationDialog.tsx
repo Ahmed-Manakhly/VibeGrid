@@ -58,7 +58,7 @@ export function BlockConfirmationDialog({
             <div className="flex items-start gap-2.5">
               <UserX className="size-4 text-destructive shrink-0 mt-0.5" />
               <span>
-                <strong>Mutual Erasure:</strong> Mutual follows will be severed. Neither of you will see each other's profiles, posts, or comments.
+                <strong>Mutual Erasure:</strong> Mutual follows will be severed. Neither of you will see each other&apos;s profiles, posts, or comments.
               </span>
             </div>
           </div>
