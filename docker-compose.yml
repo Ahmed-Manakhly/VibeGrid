@@ -23,6 +23,7 @@ services:
           - vibegrid_ui
     volumes:
       - vibegrid_bff_logs:/logs
+    mem_limit: 1536m
 
 networks:
   vibegrid_net:
