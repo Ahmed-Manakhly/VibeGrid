@@ -4,6 +4,7 @@ import { ICacheService } from "@/shared/application/ports/ICacheService";
 import { ILogger } from "@/shared/application/ports/ILogger";
 import { PinoLogger } from "@/shared/infrastructure/PinoLogger";
 import { WorkerIdempotencyService } from "./WorkerIdempotencyService";
+import { EnvConfigRepository } from "@/modules/config/infrastructure/EnvConfigRepository";
 
 export interface FanOutWorkerConfig {
   rabbitUrl: string;
@@ -46,7 +47,7 @@ export class FanOutWorker {
     if (this.isRunning) return;
     this.isRunning = true;
 
-    const rabbitUrl = process.env.RABBITMQ_URL || "amqp://vibegrid:VgRabbit_MQ2026%23b5%24WvL%212jRx@localhost:5672";
+    const rabbitUrl = EnvConfigRepository.getRabbitMqUrl();
     this.connection = await amqp.connect(rabbitUrl);
     this.channel = await this.connection.createChannel();
 

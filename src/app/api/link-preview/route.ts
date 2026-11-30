@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import dns from 'dns/promises';
 import { checkRateLimit } from '@/shared/infrastructure/http/rate-limiter';
+import { EnvConfigRepository } from '@/modules/config/infrastructure/EnvConfigRepository';
 
 export const dynamic = 'force-dynamic';
 
@@ -118,11 +119,12 @@ export async function GET(req: NextRequest) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 3500);
 
+    const siteUrl = EnvConfigRepository.getSeoConfig().siteUrl || 'https://vibegrid.com';
     const response = await fetch(targetUrl, {
       signal: controller.signal,
       redirect: 'error', // Mitigates open-redirect SSRF bypasses to internal networks
       headers: {
-        'User-Agent': 'Mozilla/5.0 (compatible; VibeGridBot/1.0; +https://www.vibegrid.manakhly.tech)',
+        'User-Agent': `Mozilla/5.0 (compatible; VibeGridBot/1.0; +${siteUrl})`,
         Accept: 'text/html,application/xhtml+xml',
       },
     });

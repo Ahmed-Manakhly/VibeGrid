@@ -2,6 +2,7 @@ import pino, { Logger as PinoInstance, LoggerOptions } from "pino";
 import fs from "fs";
 import path from "path";
 import { ILogger, LogContext } from "../application/ports/ILogger";
+import { EnvConfigRepository } from "@/modules/config/infrastructure/EnvConfigRepository";
 
 export const REDACT_PATHS = [
   "authorization",
@@ -36,8 +37,7 @@ export class PinoLogger implements ILogger {
       return;
     }
 
-    const isProduction = process.env.NODE_ENV === "production";
-    const logLevel = process.env.LOG_LEVEL || (isProduction ? "info" : "debug");
+    const { isProduction, level: logLevel, dir: baseLogDir } = EnvConfigRepository.getLogConfig();
 
     const pinoOptions: LoggerOptions = {
       name: this.serviceName,
@@ -49,10 +49,10 @@ export class PinoLogger implements ILogger {
       timestamp: pino.stdTimeFunctions.isoTime,
     };
 
-    const isBuildPhase = process.env.NEXT_PHASE === "phase-production-build" || process.argv.some(a => a.includes("build"));
+    const isBuildPhase = EnvConfigRepository.isBuildPhase();
 
     if (isProduction && !isBuildPhase) {
-      const logDir = process.env.LOG_DIR || path.join(process.cwd(), "logs");
+      const logDir = path.isAbsolute(baseLogDir) ? baseLogDir : path.join(process.cwd(), baseLogDir);
       if (!fs.existsSync(logDir)) {
         try { fs.mkdirSync(logDir, { recursive: true }); } catch (_) {}
       }

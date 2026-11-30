@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { cacheService } from '@/shared/infrastructure/di-container';
 import { RateLimitOptions } from '@/shared/application/ports/ICacheService';
+import { EnvConfigRepository } from '@/modules/config/infrastructure/EnvConfigRepository';
 
 export interface RateLimitConfig extends RateLimitOptions {
   keyPrefix?: string;
@@ -33,7 +34,7 @@ export async function checkRateLimit(
   const ip = getClientIp(req);
 
   // Development / Internal loopback bypass
-  if (process.env.NODE_ENV !== 'production' && isBypassIp(ip)) {
+  if (!EnvConfigRepository.isProduction() && isBypassIp(ip)) {
     return { allowed: true };
   }
 

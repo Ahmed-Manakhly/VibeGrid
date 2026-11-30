@@ -2,6 +2,7 @@ import { GitHubRepoMetadata } from '../domain/GitHubRepoMetadata';
 import { IGitHubRepoRepository } from '../domain/IGitHubRepoRepository';
 import { ICacheService } from '@/shared/application/ports/ICacheService';
 import { ILogger } from '@/shared/application/ports/ILogger';
+import { EnvConfigRepository } from '@/modules/config/infrastructure/EnvConfigRepository';
 
 export class CachedGitHubRepoRepository implements IGitHubRepoRepository {
   private static readonly CACHE_TTL_SECONDS = 3600; // 1-hour cache
@@ -40,8 +41,9 @@ export class CachedGitHubRepoRepository implements IGitHubRepoRepository {
         'User-Agent': 'VibeGrid-App/1.0',
       };
 
-      if (process.env.GITHUB_TOKEN) {
-        headers['Authorization'] = `token ${process.env.GITHUB_TOKEN}`;
+      const githubToken = EnvConfigRepository.getGitHubToken();
+      if (githubToken) {
+        headers['Authorization'] = `token ${githubToken}`;
       }
 
       const res = await fetch(apiUrl, {

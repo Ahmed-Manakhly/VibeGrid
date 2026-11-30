@@ -3,6 +3,7 @@ import { IOutboxRepository } from "@/modules/outbox/domain/IOutboxRepository";
 import { OutboxEvent } from "@/modules/outbox/domain/OutboxEvent";
 import { ILogger } from "@/shared/application/ports/ILogger";
 import { PinoLogger } from "@/shared/infrastructure/PinoLogger";
+import { EnvConfigRepository } from "@/modules/config/infrastructure/EnvConfigRepository";
 
 export interface OutboxRelayWorkerConfig {
   rabbitUrl: string;
@@ -61,7 +62,7 @@ export class OutboxRelayWorker {
 
   private async connectRabbit(): Promise<void> {
     try {
-      const rabbitUrl = process.env.RABBITMQ_URL || "amqp://vibegrid:VgRabbit_MQ2026%23b5%24WvL%212jRx@localhost:5672";
+      const rabbitUrl = EnvConfigRepository.getRabbitMqUrl();
       const conn: any = await amqp.connect(rabbitUrl);
       this.connection = conn;
       this.channel = await conn.createConfirmChannel();

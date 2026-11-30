@@ -4,6 +4,7 @@ import zlib from "zlib";
 import { S3Client, PutObjectCommand, HeadBucketCommand, CreateBucketCommand } from "@aws-sdk/client-s3";
 import { ILogger } from "@/shared/application/ports/ILogger";
 import { PinoLogger } from "@/shared/infrastructure/PinoLogger";
+import { EnvConfigRepository } from "@/modules/config/infrastructure/EnvConfigRepository";
 
 export interface LogArchiveConfig {
   minioEndpoint?: string;
@@ -22,13 +23,14 @@ export class LogArchiveWorker {
   private logger: ILogger;
 
   constructor(config?: LogArchiveConfig) {
-    const endpoint = config?.minioEndpoint || process.env.MINIO_ENDPOINT || "http://localhost:9000";
-    const region = config?.minioRegion || process.env.MINIO_REGION || "us-east-1";
-    const accessKeyId = config?.accessKeyId || process.env.MINIO_ACCESS_KEY || process.env.MINIO_ROOT_USER || "";
-    const secretAccessKey = config?.secretAccessKey || process.env.MINIO_SECRET_KEY || process.env.MINIO_ROOT_PASSWORD || "";
+    const minioConfig = EnvConfigRepository.getMinioConfig();
+    const endpoint = config?.minioEndpoint || minioConfig.endpoint;
+    const region = config?.minioRegion || minioConfig.region;
+    const accessKeyId = config?.accessKeyId || minioConfig.accessKeyId;
+    const secretAccessKey = config?.secretAccessKey || minioConfig.secretAccessKey;
 
-    this.bucketName = config?.bucketName || process.env.MINIO_LOG_BUCKET || "vibegrid-logs";
-    this.logDir = config?.logDir || process.env.LOG_DIR || path.join(process.cwd(), "logs");
+    this.bucketName = config?.bucketName || minioConfig.bucketName;
+    this.logDir = config?.logDir || minioConfig.logDir;
     this.logger = config?.logger || new PinoLogger("vibegrid-log-archiver");
 
     this.s3Client = new S3Client({

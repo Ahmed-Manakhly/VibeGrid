@@ -1,6 +1,7 @@
 import { OutboxRelayWorker } from "../OutboxRelayWorker";
 import { IOutboxRepository } from "@/modules/outbox/domain/IOutboxRepository";
 import { OutboxEvent } from "@/modules/outbox/domain/OutboxEvent";
+import { EnvConfigRepository } from "@/modules/config/infrastructure/EnvConfigRepository";
 
 describe("OutboxRelayWorker Unit Tests", () => {
   let mockRepo: jest.Mocked<IOutboxRepository>;
@@ -16,7 +17,7 @@ describe("OutboxRelayWorker Unit Tests", () => {
     };
 
     worker = new OutboxRelayWorker(mockRepo, {
-      rabbitUrl: process.env.RABBITMQ_URL || "amqp://guest:guest@localhost:5672",
+      rabbitUrl: EnvConfigRepository.getRabbitMqUrl(),
       exchangeName: "domain.events.test",
       pollIntervalMs: 100,
       batchSize: 5,

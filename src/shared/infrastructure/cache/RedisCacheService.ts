@@ -21,7 +21,7 @@ export class RedisCacheService implements ICacheService {
           this.client = redisClientOrUrl;
         } else {
           const redisUrl = EnvConfigRepository.getRedisUrl();
-          const redisPassword = process.env.REDIS_PASSWORD ? decodeURIComponent(process.env.REDIS_PASSWORD) : undefined;
+          const redisPassword = EnvConfigRepository.getRedisPassword();
           if (redisUrl) {
             try {
               // Parse URL to extract host and port directly to avoid URL encoding issues with special characters in password

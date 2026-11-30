@@ -1,20 +1,19 @@
 import { prisma } from "@/shared/infrastructure/prisma";
 import { PrismaOutboxRepository } from "@/modules/outbox/infrastructure/PrismaOutboxRepository";
 import { OutboxRelayWorker } from "./OutboxRelayWorker";
+import { EnvConfigRepository } from "@/modules/config/infrastructure/EnvConfigRepository";
 
 async function main() {
-  const rabbitUrl = process.env.RABBITMQ_URL;
-  if (!rabbitUrl) {
-    throw new Error("Missing required environment variable: RABBITMQ_URL");
-  }
+  const rabbitUrl = EnvConfigRepository.getRabbitMqUrl();
+  const outboxConfig = EnvConfigRepository.getOutboxConfig();
 
   const outboxRepo = new PrismaOutboxRepository(prisma);
   const worker = new OutboxRelayWorker(outboxRepo, {
     rabbitUrl,
     exchangeName: "domain.events",
-    pollIntervalMs: Number(process.env.OUTBOX_POLL_INTERVAL_MS) || 1000,
-    batchSize: Number(process.env.OUTBOX_BATCH_SIZE) || 20,
-    maxAttempts: Number(process.env.OUTBOX_MAX_ATTEMPTS) || 5,
+    pollIntervalMs: outboxConfig.pollIntervalMs,
+    batchSize: outboxConfig.batchSize,
+    maxAttempts: outboxConfig.maxAttempts,
   });
 
   await worker.start();

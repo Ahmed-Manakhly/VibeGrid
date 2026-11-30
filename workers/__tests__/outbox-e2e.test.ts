@@ -3,6 +3,7 @@ import { PrismaOutboxRepository } from "@/modules/outbox/infrastructure/PrismaOu
 import { TransactionalOutboxEventBus } from "@/modules/outbox/infrastructure/TransactionalOutboxEventBus";
 import { CreateVibeUseCase } from "@/modules/vibe/application/CreateVibe.usecase";
 import { PrismaVibeRepository } from "@/modules/vibe/infrastructure/PrismaVibeRepository";
+import { EnvConfigRepository } from "@/modules/config/infrastructure/EnvConfigRepository";
 import { OutboxRelayWorker } from "../OutboxRelayWorker";
 
 describe("Outbox End-to-End Integration Flow", () => {
@@ -35,7 +36,7 @@ describe("Outbox End-to-End Integration Flow", () => {
     }
 
     worker = new OutboxRelayWorker(outboxRepo, {
-      rabbitUrl: process.env.RABBITMQ_URL || "amqp://localhost:5672",
+      rabbitUrl: EnvConfigRepository.getRabbitMqUrl(),
       exchangeName: "domain.events",
       pollIntervalMs: 500,
       batchSize: 10,

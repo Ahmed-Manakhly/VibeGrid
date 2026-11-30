@@ -1,4 +1,5 @@
 import { ILogger, LogContext } from "../application/ports/ILogger";
+import { EnvConfigRepository } from "@/modules/config/infrastructure/EnvConfigRepository";
 
 export class ClientLogger implements ILogger {
   private serviceName: string;
@@ -8,7 +9,7 @@ export class ClientLogger implements ILogger {
   }
 
   public info(message: string, context?: LogContext): void {
-    if (process.env.NODE_ENV !== "production") {
+    if (!EnvConfigRepository.isProduction()) {
       // eslint-disable-next-line no-console
       console.info(`[${this.serviceName}] ${message}`, context || "");
     }
@@ -35,7 +36,7 @@ export class ClientLogger implements ILogger {
   }
 
   public debug(message: string, context?: LogContext): void {
-    if (process.env.NODE_ENV !== "production") {
+    if (!EnvConfigRepository.isProduction()) {
       // eslint-disable-next-line no-console
       console.debug(`[${this.serviceName}] 🔍 ${message}`, context || "");
     }

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import seoKeywords from '@/content/seo-keywords.json';
+import { EnvConfigRepository } from '@/modules/config/infrastructure/EnvConfigRepository';
 
 // ============================================================================
 // 1. Site Configuration & Brand Constants
@@ -11,17 +12,7 @@ export function getRouteKeywords(routeKey: keyof typeof seoKeywords): string[] {
 }
 
 function resolveSiteUrl(): string {
-  const publicProdUrl =
-    process.env.BASE_API_URL_PROD && /^https:\/\/(?!vibegrid_)/i.test(process.env.BASE_API_URL_PROD)
-      ? process.env.BASE_API_URL_PROD
-      : undefined;
-
-  return (
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    process.env.NEXT_PUBLIC_APP_URL ||
-    publicProdUrl ||
-    "https://www.vibegrid.manakhly.tech"
-  ).replace(/\/$/, '');
+  return EnvConfigRepository.getSeoConfig().siteUrl;
 }
 
 export const siteConfig = {
@@ -43,11 +34,9 @@ export const siteConfig = {
   founded: "2024",
   headquarters: "San Francisco, CA",
   googleSiteVerification:
-    process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ||
-    "Pky-uCu5bnoW9fDw4G8EU8RLooi-CaaWpWU9pIkCHVA",
+    EnvConfigRepository.getSeoConfig().googleSiteVerification,
   bingSiteVerification:
-    process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION ||
-    "2981F6413B50F1BD92FECF41B540300E",
+    EnvConfigRepository.getSeoConfig().bingSiteVerification,
 };
 
 // ============================================================================
@@ -59,11 +48,7 @@ export const siteConfig = {
  * WhatsApp, Facebook, LinkedIn require strictly absolute HTTPS URLs.
  */
 export function getOgMediaBase(): string {
-  const prod =
-    process.env.IMG_BASE_CSR_PROD ||
-    process.env.IMG_BASE_SSR_PROD ||
-    process.env.IMG_BASE_API_PROD ||
-    process.env.NEXT_PUBLIC_MEDIA_URL;
+  const prod = EnvConfigRepository.getSeoConfig().mediaUrl;
   if (prod && /^https?:\/\//i.test(prod)) {
     return prod.endsWith('/') ? prod : `${prod}/`;
   }
@@ -88,7 +73,7 @@ export function isValidOgImagePath(path?: string | null): boolean {
  */
 export function resolveOgImageUrl(image?: string | null): string {
   const siteUrl = resolveSiteUrl() || siteConfig.url.replace(/\/$/, '');
-  const fallback = process.env.OG_DEFAULT_IMAGE_URL || `${siteUrl}${siteConfig.ogImage}`;
+  const fallback = `${siteUrl}${siteConfig.ogImage}`;
 
   if (!isValidOgImagePath(image)) {
     return fallback;
@@ -271,6 +256,7 @@ export function generateStructuredData({
  * Organization structured data (VibeGrid brand, logo, social links)
  */
 export function getOrganizationStructuredData() {
+  const supportDomain = siteConfig.url ? new URL(siteConfig.url).hostname.replace(/^www\./, '') : 'vibegrid.com';
   return generateStructuredData({
     type: "Organization",
     data: {
@@ -286,7 +272,7 @@ export function getOrganizationStructuredData() {
       contactPoint: [
         {
           "@type": "ContactPoint",
-          email: "support@vibegrid.manakhly.tech",
+          email: `support@${supportDomain}`,
           contactType: "customer service",
           availableLanguage: ["en"]
         }

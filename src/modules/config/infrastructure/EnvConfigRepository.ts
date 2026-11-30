@@ -118,4 +118,66 @@ export class EnvConfigRepository {
     if (!rawKey) return '';
     return rawKey.replace(/\\n/g, '\n');
   }
+
+  public static getGitHubToken(): string | undefined {
+    return process.env.GITHUB_TOKEN || undefined;
+  }
+
+  public static getGaMeasurementId(): string | undefined {
+    return process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || undefined;
+  }
+
+  public static getRedisPassword(): string | undefined {
+    return process.env.REDIS_PASSWORD ? decodeURIComponent(process.env.REDIS_PASSWORD) : undefined;
+  }
+
+  public static getLogConfig(): { level: string; dir: string; isProduction: boolean } {
+    const isProduction = this.isProduction();
+    const level = process.env.LOG_LEVEL || (isProduction ? 'info' : 'debug');
+    const dir = process.env.LOG_DIR || './logs';
+    return { level, dir, isProduction };
+  }
+
+  public static getRabbitMqUrl(): string {
+    return process.env.RABBITMQ_URL || '';
+  }
+
+  public static getMinioConfig() {
+    return {
+      endpoint: process.env.MINIO_ENDPOINT || '',
+      region: process.env.MINIO_REGION || 'us-east-1',
+      accessKeyId: process.env.MINIO_ACCESS_KEY || '',
+      secretAccessKey: process.env.MINIO_SECRET_KEY || '',
+      bucketName: process.env.MINIO_LOG_BUCKET || 'vibegrid-logs',
+      logDir: process.env.LOG_DIR || './logs',
+    };
+  }
+
+  public static getOutboxConfig() {
+    return {
+      pollIntervalMs: Number(process.env.OUTBOX_POLL_INTERVAL_MS) || 1000,
+      batchSize: Number(process.env.OUTBOX_BATCH_SIZE) || 20,
+      maxAttempts: Number(process.env.OUTBOX_MAX_ATTEMPTS) || 5,
+    };
+  }
+
+  public static getSeoConfig() {
+    const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || '').replace(/\/$/, '');
+
+    return {
+      siteUrl,
+      googleSiteVerification: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || '',
+      bingSiteVerification: process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION || '',
+      mediaUrl: (process.env.IMG_BASE_CSR_PROD || process.env.IMG_BASE_SSR_PROD || '').replace(/\/$/, '') + '/',
+    };
+  }
+
+  public static isBuildPhase(): boolean {
+    if (typeof process === 'undefined' || !process.env) return false;
+    return (
+      process.env.NEXT_PHASE === 'phase-production-build' ||
+      process.env.BUILDING_NEXT === '1' ||
+      (Array.isArray(process.argv) && process.argv.some((arg) => arg.includes('build')))
+    );
+  }
 }
