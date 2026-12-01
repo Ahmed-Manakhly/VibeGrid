@@ -1,187 +1,114 @@
-# VibeGrid — Developer-Centric Social & Collaboration Platform
+# 🎨 VibeGrid Frontend & Backend-For-Frontend (BFF)
 
-> **Modern full-stack distributed social network engineered for developers, featuring interactive code snippets, tech dilemma polls, real-time messaging, and mobile-optimized directional viewport dynamics.**
-
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.0-blue.svg?logo=typescript)](https://www.typescriptlang.org/)
-[![Next.js](https://img.shields.io/badge/Next.js-14.2-black.svg?logo=next.js)](https://nextjs.org/)
-[![Tests](https://img.shields.io/badge/Tests-39%20Suites%20%7C%20169%20Passed-brightgreen.svg)]()
-[![Production Status](https://img.shields.io/badge/Production-Live%20VPS-success.svg)](https://www.vibegrid.manakhly.tech)
-[![License](https://img.shields.io/badge/License-MIT-purple.svg)](LICENSE)
+> **Enterprise Senior / Staff Software Engineering Portfolio Project**  
+> Architected, engineered, and maintained by **Ahmed Manakhly** ([manakhly.tech](https://manakhly.tech) | [GitHub Profile](https://github.com/Ahmed-Manakhly))  
+>  
+> 🌐 **Live Production Application:** [https://www.vibegrid.manakhly.tech](https://www.vibegrid.manakhly.tech)  
+> 📖 **Companion Backend Repository:** [`VibeGrid_Services`](https://github.com/Ahmed-Manakhly/VibeGrid_Services) (Distributed Microservices Cluster)
 
 ---
 
-## ⚡ 10-Second Reviewer & Hiring Manager Scan
-
-- **Live Production URL:** [https://www.vibegrid.manakhly.tech](https://www.vibegrid.manakhly.tech)
-- **Pre-Seeded Reviewer Credentials** (Password: `Password#2026!`):
-  - **Staff Infrastructure Lead:** `developer_01@vibegrid.manakhly.tech` (`@omar_farooq`)
-  - **AI / ML Researcher:** `creator_02@vibegrid.manakhly.tech` (`@sarah_chen`)
-  - **Senior Full-Stack Engineer:** `tech_lead_03@vibegrid.manakhly.tech` (`@alex_rivers`)
-- **Key Quantifiable Benchmarks:**
-  - **327 Automated Unit & Integration Tests** passing at 100% across the monorepo (169 in BFF/Client, 158 in Microservices).
-  - **8 Automated HTTP Seeding Flows** populating real developer personas, rich posts with tech dilemma polls, guilds, and threaded discussions.
-  - **Sub-50ms Feed & Search Latency** backed by Redis caching and debounced user suggestion lookups.
-  - **Radical Server-First (RSC):** Zero `"use client"` on route pages; feeds stream initial 12 posts as direct server HTML children with instant crawlability and hydration.
-  - **Mobile Viewport Optimization:** Facebook/Twitter-grade directional scroll collapse restoring 100% reading space on mobile devices.
+## ⚡ 10-Second Hiring Manager Scan
+- **Product Domain:** Technical social community & discussion platform with rich posts, dilemma polls, code snippets, interactive developer communities, bidirectional following, threaded discussions, and real-time private messaging.
+- **Frontend Core:** Next.js 14 App Router, React 19, Server Actions, TypeScript, Tailwind CSS, Shadcn UI.
+- **Radical Server-First Architecture:** Pure React Server Component (RSC) feeds with canonical micro-leaf client boundary isolation.
+- **Strict Quality Invariants:** Zero raw text in JSX (100% externalized to `content/copy.json`), zero raw hex/rgb colors (100% semantic dual-mode tokens), and strict `<300 LOC` single-responsibility components.
+- **Enterprise Caching & Performance:** Custom `RedisCacheService` with single-flight stampede defense, randomized TTL jitter, distributed Lua locks, and Lua sliding window rate limiters.
+- **5 Pillars of Enterprise SEO:** 100% SSR metadata purity, JSON-LD structured data schemas, dynamic XML sitemaps (93 pages verified in Google Search Console & Bing Webmaster Tools).
+- **Test Baseline:** 39 test suites, 169 automated unit & integration tests (100% PASS, 0 failures), strict `tsc --noEmit` typecheck clean.
 
 ---
 
-## 🏛️ System Architecture Topology & Clean Architecture Matrix
+## 🚀 Quick Start & Multi-Repo Integration
 
-```text
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                       CLEAN ARCHITECTURE & DDD AUDIT                        │
-├──────────────────────────────────────┬──────────────────────────────────────┤
-│ 1. VibeGrid (Next.js 14 BFF Monolith)│ 2. VibeGrid_Services (Microservices) │
-├──────────────────────────────────────┼──────────────────────────────────────┤
-│ • 12 Tactical DDD Domains:           │ • 5 Microservices:                   │
-│   - vibe, social, community, qa,     │   - auth, media, onboarding, email,  │
-│     engagement, notification, auth,  │     realtime                         │
-│     messaging, safety, taxonomy,     │ • Strict 4-Layer Onion in each:      │
-│     outbox, github                   │   - Domain (Entities, Value Objects, │
-│ • Hexagonal Onion Structure:         │     Ports, Domain Events)            │
-│   - Domain (Entities, Value Objects, │   - Application (Use Cases, DTOs)    │
-│     Ports, Result<T>)                │   - Infrastructure (Prisma, RabbitMQ,│
-│   - Application (Use Cases)          │     MinIO, Redis, Nodemailer)        │
-│   - Infrastructure (Prisma Repos,    │   - Interface (Express HTTP, WS,     │
-│     Pino Loggers, Redis Caches)      │     RabbitMQ Consumers)              │
-│   - Presentation (Server Actions,    │ • Status: **100% Clean Arch**        │
-│     API routes, Atomic UI)           │   (Zero DB leaks across layers)      │
-│ • Status: **Backend 100% Clean**     │                                      │
-│   (Zero direct prisma in actions)    │                                      │
-└──────────────────────────────────────┴──────────────────────────────────────┘
+> ⚠️ **Important Architecture Prerequisite (`VibeGrid_Services` Required):**
+> `VibeGrid` is the **Frontend & Next.js BFF** layer of a two-repository distributed platform. To authenticate users, upload media to MinIO, receive real-time WebSocket updates, or connect to PostgreSQL/Redis, **you MUST also clone and run the companion backend repository: [`VibeGrid_Services`](https://github.com/Ahmed-Manakhly/VibeGrid_Services)**.
+
+### Side-by-Side Repository Setup:
+```bash
+# 1. Clone both repositories into the same parent directory
+git clone https://github.com/Ahmed-Manakhly/VibeGrid_Services.git
+git clone https://github.com/Ahmed-Manakhly/VibeGrid.git
+
+# 2. Create the shared Docker network used by both repos
+docker network create vibegrid_net
+
+# 3. Start VibeGrid_Services first (DBs, API Gateway :8000, Auth, Media, Email, Onboarding, Realtime)
+# 4. Then start VibeGrid BFF (:3000), wired via BASE_API_URL_* and JWT_PUBLIC_KEY
 ```
 
-VibeGrid follows a **Backend-for-Frontend (BFF) + Microservices** decoupled architecture:
+Looking to run the web application locally, launch the full Docker cluster, execute the 8-flow seeding engine, or run Postman API tests?  
+👉 **[Read the Full QUICKSTART Guide (Shared Two-Repo Runbook)](./QUICKSTART.md)**
+
+### Test Credentials (Live on Production & Local Dev):
+- **Pre-Verified Admin:** `admin@vibegrid.manakhly.tech` | `V1b3Gr1d_Adm!n2026`
+- **Pre-Verified Super Admin:** `dev@vibegrid.manakhly.tech` | `V1b3Gr1d_D3v!2026`
+- **Seed Personas (8 Devs):** `ahmed.tech@vibegrid.com` (password: `Password#2026!`)
+
+---
+
+## 📖 Complete Documentation Book Framework
+
+The `VibeGrid` web application contains comprehensive, publication-grade engineering documentation organized as a unified chapter book inside the [`docs/`](./docs) directory:
+
+| Chapter | Document Title | Technical Architecture Scope |
+|:---:|:---|:---|
+| 📘 **00** | **[Staff-Level Architecture Guide](./docs/00_STAFF_LEVEL_ARCHITECTURE_GUIDE.md)** | BFF Dual-Ingress Gateway pattern (Server Actions vs REST), Clean Architecture domain layers, Dependency Injection, and the 40 Invariant Rules. |
+| 📘 **01** | **[Project Overview & Domain Capabilities](./docs/01_PROJECT_OVERVIEW.md)** | Technical product vision, business core personas, functional modules, and micro-leaf frontend interactive features. |
+| 📘 **02** | **[Portfolio Case Study & Engineering Metrics](./docs/02_PORTFOLIO_CASE_STUDY.md)** | Quantifiable metrics, Core Web Vitals optimization, bundle size analysis, and architectural decision records (ADRs). |
+| 📘 **03** | **[Dynamic SEO, Social Graph & Public Assets](./docs/03_DYNAMIC_SEO_AND_PUBLIC_ASSETS.md)** | 5 Pillars of Enterprise SEO (7-A Codebase + 7-B External Authority), dynamic OG card generators, JSON-LD, sitemaps, and GSC ownership. |
+| 📘 **04** | **[API Integration, Server Actions & Loaders](./docs/04_API_INTEGRATION_AND_LOADERS.md)** | Dual-Ingress Ingress contracts, typed `ActionResult<T>` envelopes, optimistic UI updates (`useOptimistic`), and fail-fast environment validation. |
+| 📘 **05** | **[Frontend Features & User Journeys](./docs/05_FRONTEND_FEATURES_AND_USER_JOURNEYS.md)** | Deep-dives into Rich Post editor, dilemma poll voting mechanics, community space layout, and real-time chat integration. |
+| 📘 **06** | **[Design System, Tokens & Copy Standards](./docs/06_DESIGN_SYSTEM_AND_UX.md)** | Zero-string copy architecture (`content/copy.json`), semantic color tokens, light/dark dual mode parity, and mobile directional viewport dynamics. |
+| 📘 **07** | **[Redis Cache, Locking & Performance Architecture](./docs/07_REDIS_CACHE_AND_PERFORMANCE_ARCHITECTURE.md)** | `RedisCacheService` engine, single-flight stampede protection, ±10% TTL jitter, atomic Lua mutex locks, and sliding window rate limiting. |
+
+---
+
+## 🏛️ System Architecture: The Dual-Ingress BFF Pattern
 
 ```mermaid
 flowchart TD
-    Client["Next.js 14 Client (Mobile / Desktop)"] -->|HTTPS / WSS| NginxGateway["2-Layer Nginx Edge Gateway (:80 / :443)"]
-
-    subgraph Presentation & BFF Layer
-        NginxGateway -->|App Routes & Server Actions| NextBFF["Next.js 14 BFF (:3000)"]
-        NextBFF -->|Read Cache / Presence| Redis[("Redis 7 (Cache & PubSub)")]
-        NextBFF -->|Relational Entities| Postgres[("PostgreSQL 16 (Prisma ORM)")]
+    subgraph Clients["User Ingress"]
+        Browser["React 19 Web App (Desktop & Mobile)"]
+        Postman["QA Suites, Seeding Bots & External Integrations"]
     end
 
-    subgraph Distributed Microservices Cluster
-        NginxGateway -->|/api/auth/*| AuthService["Auth Microservice (:8001)"]
-        NginxGateway -->|/api/media/*| MediaService["Media Microservice (:8002)"]
-        NginxGateway -->|/socket.io/*| RealtimeService["Realtime WebSocket Service (:8005)"]
+    subgraph BFF["Next.js 14 BFF Layer"]
+        SA["Gate 1: React Server Actions (src/actions/*)"]
+        REST["Gate 2: Public HTTP REST API (src/app/api/*)"]
+        
+        subgraph CleanCore["Clean Architecture Domain Core"]
+            UseCases["Domain Use Cases & Business Rules"]
+            Repos["Repository Interfaces (Ports)"]
+        end
+        
+        SA --> UseCases
+        REST --> UseCases
+        UseCases --> Repos
+    end
 
-        AuthService -->|Auth Records| MongoAuth[("MongoDB (Auth Database)")]
-        MediaService -->|Object Storage| MinIO[("MinIO S3 Object Store")]
-        NextBFF -->|Async Events / Outbox| RabbitMQ["RabbitMQ Message Broker"]
-        RabbitMQ -->|q.user.onboarding| OnboardingWorker["Onboarding Worker (:8004)"]
-        RabbitMQ -->|q.email.notifications| EmailWorker["Email Notification Worker (:8003)"]
+    subgraph Infrastructure["Infrastructure Adapters & Storage"]
+        Repos --> Prisma["Prisma ORM Adapter"]
+        Repos --> Cache["RedisCacheService Adapter"]
+        Prisma --> Postgres[("PostgreSQL 16")]
+        Cache --> Redis[("Redis 7")]
+        UseCases --> Microservices["VibeGrid_Services Microservices Cluster\n(:8001 Auth, :8002 Media, :8005 Realtime)"]
     end
 ```
 
 ---
 
-## ✨ Core Engineering Highlights
+## 🔬 Automated Testing & Quality Baseline
 
-### 1. Radical Server-First (RSC) & Clean Architecture
-- **Zero-Client Invariant on Routes:** Route pages (`/`, `/explore`, `/bookmarks`, `/profile/[username]`, `/communities`) are pure async Server Components.
-- **Children Composition Pattern:** Feed components (`InfiniteScroll`) receive pre-rendered Server Component cards as `{children}`, streaming raw HTML directly to the browser for instant First Contentful Paint (FCP) and optimal SEO indexing.
-- **100% Copy Externalization:** User-facing strings are strictly decoupled into 7 per-domain JSON dictionaries under `src/data/` (Millensys pattern with `"en"` language nesting), preventing hardcoded UI strings in controllers or JSX.
-
-### 2. Mobile-First Directional Viewport Dynamics
-- **Single-Layer Consolidated Header:** Replaced permanent 3-layer sticky headers with a consolidated 64px header and an expanding on-demand search input.
-- **Directional Scroll Animation:** Automatically hides top header (`-translate-y-full`) and bottom navigation bar (`translate-y-full`) on scroll down, expanding content viewing area to 100%. Glides smoothly back (`translate-y-0`) on scroll up.
-- **Hysteresis & Overscroll Shielding:** Built with a custom React hook (`useScrollDirection`) featuring 12px deadzone threshold and iOS Safari elastic bounce rejection.
-
-### 3. Rich Social Developer Interactions
-- **Tech Dilemma Polls:** Live interactive voting widgets displaying calculated real-time vote distribution and percentages.
-- **Markdown & Syntax Highlighted Snippets:** Clean code block rendering with language detection and copy-to-clipboard actions.
-- **Threaded Discussions & Social Graph:** Contextual `@mentions`, in-text `#hashtags` routing to `/explore?tag=...`, quote-vibes, re-grids, and bookmarks.
-- **Real-Time Direct Messaging & Badges:** Socket.IO multi-client broadcasting, live typing indicators, and instant unread notification badge counters.
-
-### 4. Enterprise Security & Resilience
-- **RS256 Asymmetric Authentication:** Access tokens signed via private keys and verified statelessly across services via public RSA keys.
-- **MinIO Object Isolation:** Zero direct file uploads to API servers; presigned upload and view URLs with short TTL expiry.
-- **Transactional Outbox Pattern:** Guarantees at-least-once message delivery from PostgreSQL to RabbitMQ with retry backoff and claim leases.
-- **Structured JSON Logging:** Pino logging with correlation ID tracing and automated PII redaction.
-
----
-
-## 🧪 Automated Test Suite Scorecard
-
-```text
-Test Suites: 39 passed, 39 total
-Tests:       169 passed, 169 total
-Snapshots:   0 total
-Time:        4.515 s
-Status:      100% PASS (Zero Regressions, Zero Skipped)
-```
-
-Targeted suites cover:
-- **Taxonomy & Feeds:** Category & vibe creation, Redis cache fallback, invalidation.
-- **Notification Subsystem:** Pagination, unread counter calculation, read state persistence.
-- **Auth & Session Management:** User sync, credential rotation, token verification.
-- **SEO & Social Graph:** Dynamic metadata, OpenGraph cards, JSON-LD structured data generators.
-- **Real-Time & Workers:** Outbox relay, search indexer worker, notification pruner, fan-out worker.
-
----
-
-## 🚀 Local Development Setup
-
-### Prerequisites
-- Node.js 20+
-- PostgreSQL 16
-- Redis 7
-- Docker & Docker Compose (for microservices)
-
-### 1. Installation
 ```bash
-git clone https://github.com/Ahmed-Manakhly/VibeGrid.git
-cd VibeGrid
-npm install
-```
+# Run 39 automated test suites in band:
+npm test -- --runInBand
 
-### 2. Environment Configuration
-Copy `.env.example` to `.env` and configure your database credentials:
-```bash
-cp .env.example .env
-```
-
-### 3. Database Migration
-```bash
-npx prisma generate
-npx prisma db push
-```
-
-### 4. Run Development Server
-```bash
-npm run dev
-# Open http://localhost:3000
-```
-
-### 5. Run Verification & Test Suite
-```bash
-# Typecheck
+# Compile-time typecheck:
 npx tsc --noEmit
 
-# Run all 39 Jest test suites
-npm test -- --runInBand
+# ESLint Next.js Core Web Vitals audit:
+npm run lint
 ```
-
----
-
-## 🤖 Automated HTTP Seeding Engine
-
-The platform includes an automated HTTP seeding suite in `seeding_scripts/` capable of populating realistic developer environments:
-
-```bash
-# Execute full sequential seeding (Flows 00 through 07)
-cd seeding_scripts
-node run_all.js
-
-# Targeted bot-only reset (preserves real user accounts)
-node reset_all.js
-```
-
----
-
-## 📄 License
-This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
+- **Automated Test Results:** **39/39 suites, 169/169 tests passing (100% PASS, 0 failures)**.
+- **Combined Monorepo Baseline:** **71 test suites, 327 automated tests passing across the entire platform.**
