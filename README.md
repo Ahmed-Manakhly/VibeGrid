@@ -43,7 +43,7 @@ Looking to run the web application locally, launch the full Docker cluster, exec
 ### Test Credentials (Live on Production & Local Dev):
 - **Pre-Verified Admin:** `admin@vibegrid.manakhly.tech` | `V1b3Gr1d_Adm!n2026`
 - **Pre-Verified Super Admin:** `dev@vibegrid.manakhly.tech` | `V1b3Gr1d_D3v!2026`
-- **Seed Personas (8 Devs):** `ahmed.tech@vibegrid.com` (password: `Password#2026!`)
+- **Seed Personas (8 Devs):** `developer_01@vibegrid.manakhly.tech` (`@omar_farooq`, password: `Password#2026!`)
 
 ---
 
