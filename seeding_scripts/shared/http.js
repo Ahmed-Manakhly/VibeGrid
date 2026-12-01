@@ -132,8 +132,23 @@ class HttpClient {
         };
 
         if (!res.ok && TRANSIENT_STATUS_CODES.has(res.status) && attempt < maxAttempts) {
-          console.warn(`⚠️ [HTTP ${method} ${url}] Transient error ${res.status}. Retrying (${attempt}/${maxAttempts - 1}) in ${retryDelayMs}ms...`);
-          await sleep(retryDelayMs * attempt);
+          let waitMs = retryDelayMs * attempt;
+
+          if (res.status === 429) {
+            const headerRetryAfter = parseInt(res.headers.get('retry-after') || '', 10);
+            const bodyRetryAfter = Number(data?.retryAfter);
+            const retryAfterSec = Number.isFinite(headerRetryAfter) && headerRetryAfter > 0
+              ? headerRetryAfter
+              : (Number.isFinite(bodyRetryAfter) && bodyRetryAfter > 0 ? bodyRetryAfter : 0);
+
+            // Wait slightly past the rate-limit window reset so the retry succeeds on the next attempt
+            waitMs = retryAfterSec > 0
+              ? Math.min((retryAfterSec + 2) * 1000, 120000)
+              : Math.min(5000 * attempt, 30000);
+          }
+
+          console.warn(`⚠️ [HTTP ${method} ${url}] Transient error ${res.status}. Retrying (${attempt}/${maxAttempts - 1}) in ${waitMs}ms...`);
+          await sleep(waitMs);
           continue;
         }
 
