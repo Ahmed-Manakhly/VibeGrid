@@ -257,6 +257,8 @@ export function generateStructuredData({
  */
 export function getOrganizationStructuredData() {
   const supportDomain = siteConfig.url ? new URL(siteConfig.url).hostname.replace(/^www\./, '') : 'vibegrid.com';
+  const sameAs = EnvConfigRepository.getSeoConfig().socialSameAs;
+
   return generateStructuredData({
     type: "Organization",
     data: {
@@ -265,10 +267,7 @@ export function getOrganizationStructuredData() {
       logo: `${siteConfig.url}/icon-512x512.png`,
       description: siteConfig.description,
       foundingDate: siteConfig.founded,
-      sameAs: [
-        "https://github.com/manakhly/VibeGrid",
-        "https://x.com/vibegrid"
-      ],
+      ...(sameAs.length > 0 && { sameAs }),
       contactPoint: [
         {
           "@type": "ContactPoint",

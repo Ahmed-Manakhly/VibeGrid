@@ -163,11 +163,16 @@ export class EnvConfigRepository {
 
   public static getSeoConfig() {
     const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || '').replace(/\/$/, '');
+    const socialSameAs = (process.env.NEXT_PUBLIC_SOCIAL_SAME_AS || '')
+      .split(',')
+      .map((url) => url.trim())
+      .filter(Boolean);
 
     return {
       siteUrl,
       googleSiteVerification: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || '',
       bingSiteVerification: process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION || '',
+      socialSameAs,
       mediaUrl: (process.env.IMG_BASE_CSR_PROD || process.env.IMG_BASE_SSR_PROD || '').replace(/\/$/, '') + '/',
     };
   }
