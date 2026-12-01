@@ -8,7 +8,7 @@
 
 ---
 
-## ⚡ 10-Second Hiring Manager Scan
+## ⚡ 10-Second Architectural Overview
 - **Product Domain:** Technical social community & discussion platform with rich posts, dilemma polls, code snippets, interactive developer communities, bidirectional following, threaded discussions, and real-time private messaging.
 - **Frontend Core:** Next.js 14 App Router, React 19, Server Actions, TypeScript, Tailwind CSS, Shadcn UI.
 - **Radical Server-First Architecture:** Pure React Server Component (RSC) feeds with canonical micro-leaf client boundary isolation.
