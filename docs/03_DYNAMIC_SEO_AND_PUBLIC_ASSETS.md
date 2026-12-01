@@ -243,3 +243,16 @@ export default function robots(): MetadataRoute.Robots {
   };
 }
 ```
+
+---
+
+## 5. Live Production Verification & Crawl Status (Pillar 7-B)
+
+Beyond codebase metadata and structured JSON-LD (Pillar 7-A), VibeGrid maintains verified search engine ownership and live sitemap indexing on `https://www.vibegrid.manakhly.tech`:
+
+| Search Engine / Integration | Verification Mechanism | Status | Production Evidence |
+|---|---|:---:|---|
+| **Google Search Console** | `google-site-verification` meta token (`NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION`) wired in `src/lib/seo.ts` | 🟢 **VERIFIED LIVE** | Domain property verified; `/sitemap.xml` submitted with **93 pages discovered (`Success`)** |
+| **Microsoft Bing Webmaster Tools** | `msvalidate.01` verification meta token (`NEXT_PUBLIC_BING_SITE_VERIFICATION`) wired in `src/lib/seo.ts` | 🟢 **VERIFIED LIVE** | Site ownership verified; `/sitemap.xml` submitted and accepted |
+| **Entity Keyword Clustering** | Centralized keyword dictionary (`src/content/seo-keywords.json`) merged with per-post tags & categories | 🟢 **ACTIVE** | Zero reliance on generic global-only keywords |
+| **External Analytics (`GA4` / `sameAs`)** | `NEXT_PUBLIC_GA_MEASUREMENT_ID` & social profile `sameAs` links in `src/app/layout.tsx` | ⏸️ **OWNER OPTIONAL** | Wired cleanly via `.env` variables whenever owner measurement IDs are provided |
