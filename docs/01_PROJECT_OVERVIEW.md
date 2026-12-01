@@ -89,7 +89,7 @@ VibeGrid's release roadmap encompasses 48 vertical feature releases tracked in `
 | **Phase 08: Tech Dilemma Polls** | Dilemma voting, expiration tracking, live results | 🟢 **LIVE** | Flow 02 & 04 Seeding Bots |
 | **Phase 10: Private Messaging** | 1-on-1 chat threads, read receipts, Socket.io | 🟢 **LIVE** | Flow 07 Seeding Bot |
 | **Phase 39: Enterprise SEO Engine** | 5 Pillars of SEO, JSON-LD, GSC (93 pages) & Bing | 🟢 **LIVE** | GSC & Bing Live Verification |
-| **Phase 40: Seeding & Multi-DB Wipe** | 8 autonomous bots, Millensys queue, multi-DB wipers | 🟢 **LIVE** | `node run_all.js` verified |
+| **Phase 40: Seeding & Multi-DB Wipe** | 8 autonomous bots, consumable 2-file queue, multi-DB wipers | 🟢 **LIVE** | `node run_all.js` verified |
 | **Phases 41–48: Planned Evolution** | Audio spaces, AI code reviews, bounty escrow, webhooks | ⏳ **ROADMAP** | Formal architecture specs drafted |
 
 ---

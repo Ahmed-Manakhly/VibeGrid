@@ -34,7 +34,7 @@ flowchart TD
    - **Key Benefits:** Zero HTTP fetch serialization overhead, automatic request context and cookie propagation (`getCurrentSession()`), native integration with React 19's `useOptimistic` and `useTransition`, typed return envelopes (`ActionResult<T>`), and zero public CORS surface.
 
 2. **Gate 2: Public HTTP REST API (`src/app/api/*`) &mdash; External Ingress:**
-   - **Audience:** External evaluation tools, Postman Collection (v2.1.0), automated post-deploy cache warming (`warm-cache.sh`), Millensys HTTP seeding bots (`run_all.js`), and health check probes.
+   - **Audience:** External evaluation tools, Postman Collection (v2.1.0), automated post-deploy cache warming (`warm-cache.sh`), autonomous HTTP seeding bots (`run_all.js`), and health check probes.
    - **Execution Model:** Standard HTTP/JSON request handlers (`NextResponse.json(...)`).
    - **Key Benefits:** Allows complete automated platform seeding, synthetic test runs, post-deployment cache hydration, and third-party API exploration without requiring headless browser execution.
 

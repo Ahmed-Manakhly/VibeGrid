@@ -43,7 +43,7 @@ VibeGrid strictly confines `"use client"` to isolated, atomic micro-leaf compone
 Large software projects frequently suffer from hardcoded English strings scattered across JSX components and raw hex colors (`#10b981`, `#0f172a`) in stylesheets, causing inconsistent branding and impossible localization.
 
 ### The Architectural Solution:
-1. **Total Copy Externalization (Millensys Pattern):** Zero raw strings permitted in JSX or controllers. All user-facing labels, headings, tooltips, and validation errors are externalized to `src/content/copy.json`.
+1. **Total Copy Externalization (Centralized Dictionary Pattern):** Zero raw strings permitted in JSX or controllers. All user-facing labels, headings, tooltips, and validation errors are externalized to `src/content/copy.json` and `src/data/*.json`.
 2. **Semantic Design Tokens:** All colors consume semantic CSS custom properties with strict light and dark mode parity:
    - Primary Emerald Accent: `hsl(var(--primary))`
    - Dark Slate Surface: `hsl(var(--background))` / `hsl(var(--card))`
